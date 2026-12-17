@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-12T09:11:56.000Z","kind":"file_metadata","object":"Index.dat","time_meaning":"modified","details":{"artifact":"MFT","record":705}}
+{"timestamp":"2026-11-12T09:12:50.180Z","kind":"file_write","object":"Forecast.xlsx","details":{"peer":"WS01","artifact":"File audit","record":706}}
+{"timestamp":"2026-11-12T09:12:50.180Z","kind":"file_write","object":"Forecast.xlsx","details":{"peer":"WS01","artifact":"File audit","record":706}}
+{"timestamp":"2026-11-12T09:12:51.000Z","kind":"file_metadata","object":"Forecast.xlsx","time_meaning":"modified","details":{"artifact":"MFT","record":707}}
+{"timestamp":null,"kind":"application_inventory","object":"Viewer.exe","details":{"artifact":"Amcache","record":708}}

@@ -1,0 +1,54 @@
+{
+  "case_id": "RV-001",
+  "title": "Shared document review",
+  "evidence": [
+    {
+      "evidence_id": "EV-01",
+      "host": "WS01",
+      "source": "windows",
+      "path": "windows.jsonl",
+      "sha256": "563f87cd5517398567d0c35f450823004927aa2e1fe3e059c81e6f863a47e5ae",
+      "size_bytes": 1034,
+      "collected_at": "2026-11-12T09:15:00Z",
+      "collector": "REVENANT demo",
+      "clock_offset_ms": 0,
+      "format": "jsonl"
+    },
+    {
+      "evidence_id": "EV-02",
+      "host": "FS01",
+      "source": "disk",
+      "path": "disk.jsonl",
+      "sha256": "cf1a520f5632f1ac97a9306afe6c1fa9a68e6122c01ba8de9cfd848e40153db9",
+      "size_bytes": 726,
+      "collected_at": "2026-11-12T09:15:00Z",
+      "collector": "REVENANT demo",
+      "clock_offset_ms": -2000,
+      "format": "jsonl"
+    },
+    {
+      "evidence_id": "EV-03",
+      "host": "WS01",
+      "source": "memory",
+      "path": "memory.jsonl",
+      "sha256": "51c3d4cbb0bd6ccb18f1a6e247e4e701708e5fa7ea13eb2ab2740fd63367c992",
+      "size_bytes": 305,
+      "collected_at": "2026-11-12T09:15:00Z",
+      "collector": "REVENANT demo",
+      "clock_offset_ms": 0,
+      "format": "jsonl"
+    },
+    {
+      "evidence_id": "EV-04",
+      "host": "WS01",
+      "source": "network",
+      "path": "network.jsonl",
+      "sha256": "bf2fbb3227b7f974740241e15597f3e3dc87725a15ba7088c7a716dc97873a6f",
+      "size_bytes": 452,
+      "collected_at": "2026-11-12T09:15:00Z",
+      "collector": "REVENANT demo",
+      "clock_offset_ms": 0,
+      "format": "jsonl"
+    }
+  ]
+}

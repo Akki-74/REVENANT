@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-12T09:13:00Z","kind":"process_snapshot","object":"Editor.exe","time_meaning":"snapshot","details":{"image_id":"RAM01","pid":4056}}
+{"timestamp":"2026-11-12T09:13:00Z","kind":"process_snapshot","object":"Clock.exe","time_meaning":"snapshot","details":{"image_id":"RAM01","pid":2120}}

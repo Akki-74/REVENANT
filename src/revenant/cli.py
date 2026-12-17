@@ -1,0 +1,110 @@
+"""Command-line workflows for local case analysis."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import sys
+
+import duckdb
+
+from . import __version__
+from .intake import SOURCES
+from .pipeline import reconstruct, verify, write
+from .store import csv_text, query
+
+
+def arguments():
+    parser = argparse.ArgumentParser(prog="revenant", description=__doc__)
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="Reconstruct one case in a fresh directory")
+    run.add_argument("--omit", action="append", choices=sorted(SOURCES), default=[])
+    experiment = commands.add_parser("experiment", help="Reconstruct full and reduced cases, then score")
+    for cmd in (run, experiment):
+        cmd.add_argument("--case", type=Path, required=True, help="Input manifest.json")
+        cmd.add_argument("--out", type=Path, required=True, help="New output directory")
+    check = commands.add_parser("verify", help="Verify a run manifest and all frozen artifacts")
+    score = commands.add_parser("score", help="Evaluate frozen findings against a separate answer key")
+    score.add_argument("--against", type=Path, action="append", default=[], help="Reduced run for comparison")
+    for cmd in (score, experiment):
+        cmd.add_argument("--truth", type=Path, required=True, help="Reference actions CSV")
+    export = commands.add_parser("export", help="Export all matching observations to CSV")
+    for key in ("host", "source", "assessment", "q", "start", "end"):
+        export.add_argument("--" + key, default="")
+    export.add_argument("--out", type=Path, required=True, help="New CSV file")
+    serve = commands.add_parser("serve", help="Serve a single verified run on 127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    for cmd in (check, score, export, serve):
+        cmd.add_argument("--run", type=Path, required=True)
+    return parser
+
+
+def describe(meta: dict):
+    print(f"{meta['case_id']} / {meta['run_id']} | {meta['event_count']} observations | "
+          f"{meta['finding_count']} findings | {sum(e['rejected'] for e in meta['evidence'])} rejected")
+
+
+def experiment(case: Path, out: Path, truth: Path):
+    """Use one baseline and a new run per source. Read labels only once all runs exist."""
+    from .scoring import score
+
+    out.mkdir(parents=True, exist_ok=False)
+    full = out / "full"
+    meta = reconstruct(case, full)
+    variants = []
+    for source in sorted({e["source"] for e in meta["evidence"]}):
+        path = out / f"without-{source}"
+        reconstruct(case, path, [source])
+        variants.append(path)
+    result = score(full, truth, variants)
+    lines = ["# Evidence comparison", "", f"Case {meta['case_id']} · Reference actions {result['total']}",
+             "", "| Source omitted | Matched | Same second | False positives | Unresolved |",
+             "|---|---:|---:|---:|---:|",
+             f"| None | {result['matched']} | {result['same_second']} | "
+             f"{len(result['false_positives'])} | {len(result['unresolved'])} |"]
+    notes = []
+    for row in result["comparisons"]:
+        lines.append(f"| {row['omitted']} | {row['matched']} | {row['same_second']} | "
+                     f"{row['false_positives']} | {row['unresolved']} |")
+        for key, label in (("lost_actions", "Lost"), ("gained_actions", "Gained"),
+                           ("unresolved_claims", "Unresolved")):
+            if row[key]:
+                notes.append(f"- Without {row['omitted']} · {label} · {', '.join(row[key])}")
+    lines += ["", *notes, "", "These results apply only to this case and its supplied reference labels.",
+              "See each run's summary.md for the evidence and reasoning behind individual claims.", ""]
+    write(out / "comparison.md", "\n".join(lines))
+    return result
+
+
+def main(argv=None):
+    args = arguments().parse_args(argv)
+    try:
+        if args.command == "run":
+            describe(reconstruct(args.case, args.out, args.omit))
+        elif args.command == "verify":
+            describe(verify(args.run))
+            print("Run manifest and frozen outputs verified.")
+        elif args.command == "score":
+            from .scoring import score
+            print(json.dumps(score(args.run, args.truth, args.against), indent=2))
+        elif args.command == "experiment":
+            print(json.dumps(experiment(args.case, args.out, args.truth), indent=2))
+        elif args.command == "export":
+            verify(args.run)
+            result = query(args.run, host=args.host, source=args.source, assessment=args.assessment,
+                           q=args.q, start=args.start, end=args.end)
+            write(args.out, csv_text(result["items"]))
+            print(f"Exported {result['total']} observations.")
+        elif args.command == "serve":
+            import uvicorn
+            from .api import create_app, WEB
+            if not (WEB / "index.html").is_file():
+                raise ValueError("Build the dashboard first with npm run build in web/")
+            if not 1 <= args.port <= 65535:
+                raise ValueError("Invalid port")
+            uvicorn.run(create_app(args.run), host="127.0.0.1", port=args.port)
+    except (OSError, ValueError, OverflowError, duckdb.Error, csv.Error) as exc:
+        print(f"revenant: {exc}", file=sys.stderr)
+        return 1
+    return 0

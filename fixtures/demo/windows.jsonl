@@ -1,0 +1,7 @@
+{"timestamp":"2026-11-12T09:11:30.000Z","kind":"session_ready","object":"Analyst session","details":{"channel":"Security","record_id":2022}}
+{"timestamp":"2026-11-12T09:12:01.200Z","kind":"process_start","object":"Editor.exe","details":{"channel":"Sysmon","record_id":2023,"pid":4056}}
+{"timestamp":"2026-11-12T09:12:08.205Z","kind":"document_open","object":"Forecast.xlsx","details":{"channel":"Application","record_id":2024,"pid":4056}}
+{"timestamp":"2026-11-12T09:12:24.093Z","kind":"autosave","object":"Draft.tmp","details":{"channel":"Application","record_id":2025,"pid":4056}}
+{"timestamp":"2026-11-12T09:12:46.800Z","kind":"save_request","object":"Forecast.xlsx","details":{"peer":"FS01","channel":"Application","record_id":2026,"pid":4056}}
+{"timestamp":"2026-11-12T09:13:31.150Z","kind":"process_close","object":"Editor.exe","details":{"channel":"Sysmon","record_id":2027,"pid":4056}}
+{"timestamp":"2026-11-12T09:13:52.012Z","kind":"session_lock","object":"Analyst session","details":{"channel":"Security","record_id":2028}}

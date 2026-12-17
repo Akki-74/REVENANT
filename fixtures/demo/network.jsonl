@@ -1,0 +1,3 @@
+{"timestamp":"2026-11-12T09:12:40.040Z","kind":"name_lookup","object":"FS01","details":{"frame":223,"capture":"NET01"}}
+{"timestamp":"2026-11-12T09:12:47.570Z","kind":"connection","object":"Forecast.xlsx","details":{"peer":"FS01","frame":227,"capture":"NET01","protocol":"SMB","annotation":"Document name from synthetic session log"}}
+{"timestamp":"2026-11-12T09:12:54.300Z","kind":"flow_end","object":"FS01","details":{"frame":240,"capture":"NET01"}}

@@ -1,0 +1,6 @@
+action_id,action,host,peer,object,utc,technique
+A01,process_start,WS01,,Editor.exe,2026-11-12T09:12:01Z,
+A02,document_open,WS01,,Forecast.xlsx,2026-11-12T09:12:08Z,
+A03,connection,WS01,FS01,Forecast.xlsx,2026-11-12T09:12:47Z,
+A04,file_save,WS01,FS01,Forecast.xlsx,2026-11-12T09:12:48Z,
+A05,process_close,WS01,,Editor.exe,2026-11-12T09:13:31Z,
