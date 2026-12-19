@@ -1,4 +1,4 @@
-"""Offline runner checks using generated observations, never the held-out workload."""
+"""Offline lab replay checks. These tests never collect fresh sessions."""
 
 import asyncio
 import csv
@@ -17,6 +17,24 @@ from revenant.pipeline import digest, read, verify
 
 
 PLAN = protocol.PLAN["lab"]
+
+
+def test_replay_first_completed_capture_if_available(tmp_path, monkeypatch):
+    project = Path(__file__).resolve().parents[1]
+    capture = project / "cases/v04-first"
+    expected = read(project / "validation/lab/first-capture.json")
+    if not (capture / "capture.json").is_file() or digest(capture / "capture.json") != expected["capture_sha256"]:
+        pytest.skip("First recorded lab capture is local to its collection machine")
+    monkeypatch.setattr(lab, "collect", lambda *_a, **_kw: pytest.fail("Unexpected recapture"))
+    root = tmp_path / "replay"
+    report = lab.build(capture, root)
+    catalog = read(root / "catalog.json")
+    for slug, values in catalog["summaries"].items():
+        values.pop("evaluation_sha256")
+        for variant in ("without-disk", "without-network"):
+            values[variant + "_sha256"] = digest(root / slug / variant / "findings.json")
+    assert {**catalog, "report": report, "capture_sha256": digest(capture / "capture.json")} == expected
+    create_app(library=root)
 
 
 def _fixture_collect(directory, slug, **settings):

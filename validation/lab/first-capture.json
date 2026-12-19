@@ -1,0 +1,384 @@
+{
+  "active": "steady",
+  "benchmark_sha256": "dcdc1ddaab47f893406d2043491632dac4dac029fb2471b44f9a6bfa06b143e4",
+  "capture_sha256": "84b49e942ca794287df604b7f1240067dab14bd4efdcaa013f96f7a6042f5973",
+  "cases": [
+    "steady",
+    "burst",
+    "bulk",
+    "delayed"
+  ],
+  "protocol_sha256": "3db2016e2446295e2c14e260d26f41018d9980f07035d2a481ae22ad39f33647",
+  "report": {
+    "ablations": [
+      {
+        "baseline": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 144,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 144,
+          "recall": 1.0,
+          "recovery": 0.9652777777777778,
+          "same_second": 139,
+          "total": 144,
+          "unresolved": 16
+        },
+        "case_count": 4,
+        "metrics": {
+          "f1": 0.7142857142857143,
+          "false_positives": 0,
+          "matched": 80,
+          "missed": 64,
+          "precision": 1.0,
+          "predicted": 80,
+          "recall": 0.5555555555555556,
+          "recovery": 0.5486111111111112,
+          "same_second": 79,
+          "total": 144,
+          "unresolved": 80
+        },
+        "omitted": "disk"
+      },
+      {
+        "baseline": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 144,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 144,
+          "recall": 1.0,
+          "recovery": 0.9652777777777778,
+          "same_second": 139,
+          "total": 144,
+          "unresolved": 16
+        },
+        "case_count": 4,
+        "metrics": {
+          "f1": 0.6153846153846154,
+          "false_positives": 0,
+          "matched": 64,
+          "missed": 80,
+          "precision": 1.0,
+          "predicted": 64,
+          "recall": 0.4444444444444444,
+          "recovery": 0.4166666666666667,
+          "same_second": 60,
+          "total": 144,
+          "unresolved": 0
+        },
+        "omitted": "network"
+      }
+    ],
+    "by_action": {
+      "connection": {
+        "matched": 80,
+        "same_second": 79,
+        "total": 80
+      },
+      "file_save": {
+        "matched": 64,
+        "same_second": 60,
+        "total": 64
+      }
+    },
+    "case_count": 4,
+    "cases": [
+      {
+        "ablations": [
+          {
+            "metrics": {
+              "f1": 0.7142857142857143,
+              "false_positives": 0,
+              "matched": 20,
+              "missed": 16,
+              "precision": 1.0,
+              "predicted": 20,
+              "recall": 0.5555555555555556,
+              "recovery": 0.5555555555555556,
+              "same_second": 20,
+              "total": 36,
+              "unresolved": 20
+            },
+            "omitted": "disk"
+          },
+          {
+            "metrics": {
+              "f1": 0.6153846153846154,
+              "false_positives": 0,
+              "matched": 16,
+              "missed": 20,
+              "precision": 1.0,
+              "predicted": 16,
+              "recall": 0.4444444444444444,
+              "recovery": 0.4444444444444444,
+              "same_second": 16,
+              "total": 36,
+              "unresolved": 0
+            },
+            "omitted": "network"
+          }
+        ],
+        "case_id": "LAB-BULK",
+        "label_source": "Client connect return and verified write acknowledgement",
+        "metrics": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 36,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 36,
+          "recall": 1.0,
+          "recovery": 1.0,
+          "same_second": 36,
+          "total": 36,
+          "unresolved": 4
+        },
+        "scope": "20 connections, 16 file saves and 4 connection-only controls. 65,536 bytes per write. Mean pause 16 ms. Added acknowledgement delay 0 ms.",
+        "session_id": "bulk",
+        "sources": [
+          "disk",
+          "network"
+        ]
+      },
+      {
+        "ablations": [
+          {
+            "metrics": {
+              "f1": 0.7142857142857143,
+              "false_positives": 0,
+              "matched": 20,
+              "missed": 16,
+              "precision": 1.0,
+              "predicted": 20,
+              "recall": 0.5555555555555556,
+              "recovery": 0.5555555555555556,
+              "same_second": 20,
+              "total": 36,
+              "unresolved": 20
+            },
+            "omitted": "disk"
+          },
+          {
+            "metrics": {
+              "f1": 0.6153846153846154,
+              "false_positives": 0,
+              "matched": 16,
+              "missed": 20,
+              "precision": 1.0,
+              "predicted": 16,
+              "recall": 0.4444444444444444,
+              "recovery": 0.4444444444444444,
+              "same_second": 16,
+              "total": 36,
+              "unresolved": 0
+            },
+            "omitted": "network"
+          }
+        ],
+        "case_id": "LAB-BURST",
+        "label_source": "Client connect return and verified write acknowledgement",
+        "metrics": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 36,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 36,
+          "recall": 1.0,
+          "recovery": 1.0,
+          "same_second": 36,
+          "total": 36,
+          "unresolved": 4
+        },
+        "scope": "20 connections, 16 file saves and 4 connection-only controls. 512 bytes per write. Mean pause 4 ms. Added acknowledgement delay 0 ms.",
+        "session_id": "burst",
+        "sources": [
+          "disk",
+          "network"
+        ]
+      },
+      {
+        "ablations": [
+          {
+            "metrics": {
+              "f1": 0.7142857142857143,
+              "false_positives": 0,
+              "matched": 20,
+              "missed": 16,
+              "precision": 1.0,
+              "predicted": 20,
+              "recall": 0.5555555555555556,
+              "recovery": 0.5277777777777778,
+              "same_second": 19,
+              "total": 36,
+              "unresolved": 20
+            },
+            "omitted": "disk"
+          },
+          {
+            "metrics": {
+              "f1": 0.6153846153846154,
+              "false_positives": 0,
+              "matched": 16,
+              "missed": 20,
+              "precision": 1.0,
+              "predicted": 16,
+              "recall": 0.4444444444444444,
+              "recovery": 0.3611111111111111,
+              "same_second": 13,
+              "total": 36,
+              "unresolved": 0
+            },
+            "omitted": "network"
+          }
+        ],
+        "case_id": "LAB-DELAYED",
+        "label_source": "Client connect return and verified write acknowledgement",
+        "metrics": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 36,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 36,
+          "recall": 1.0,
+          "recovery": 0.8888888888888888,
+          "same_second": 32,
+          "total": 36,
+          "unresolved": 4
+        },
+        "scope": "20 connections, 16 file saves and 4 connection-only controls. 4,096 bytes per write. Mean pause 24 ms. Added acknowledgement delay 250 ms.",
+        "session_id": "delayed",
+        "sources": [
+          "disk",
+          "network"
+        ]
+      },
+      {
+        "ablations": [
+          {
+            "metrics": {
+              "f1": 0.7142857142857143,
+              "false_positives": 0,
+              "matched": 20,
+              "missed": 16,
+              "precision": 1.0,
+              "predicted": 20,
+              "recall": 0.5555555555555556,
+              "recovery": 0.5555555555555556,
+              "same_second": 20,
+              "total": 36,
+              "unresolved": 20
+            },
+            "omitted": "disk"
+          },
+          {
+            "metrics": {
+              "f1": 0.6153846153846154,
+              "false_positives": 0,
+              "matched": 16,
+              "missed": 20,
+              "precision": 1.0,
+              "predicted": 16,
+              "recall": 0.4444444444444444,
+              "recovery": 0.4166666666666667,
+              "same_second": 15,
+              "total": 36,
+              "unresolved": 0
+            },
+            "omitted": "network"
+          }
+        ],
+        "case_id": "LAB-STEADY",
+        "label_source": "Client connect return and verified write acknowledgement",
+        "metrics": {
+          "f1": 1.0,
+          "false_positives": 0,
+          "matched": 36,
+          "missed": 0,
+          "precision": 1.0,
+          "predicted": 36,
+          "recall": 1.0,
+          "recovery": 0.9722222222222222,
+          "same_second": 35,
+          "total": 36,
+          "unresolved": 4
+        },
+        "scope": "20 connections, 16 file saves and 4 connection-only controls. 4,096 bytes per write. Mean pause 85 ms. Added acknowledgement delay 0 ms.",
+        "session_id": "steady",
+        "sources": [
+          "disk",
+          "network"
+        ]
+      }
+    ],
+    "controls": {
+      "false_saves": 0,
+      "total": 16,
+      "unresolved": 16
+    },
+    "overall": {
+      "f1": 1.0,
+      "false_positives": 0,
+      "matched": 144,
+      "missed": 0,
+      "precision": 1.0,
+      "predicted": 144,
+      "recall": 1.0,
+      "recovery": 0.9652777777777778,
+      "same_second": 139,
+      "total": 144,
+      "unresolved": 16
+    },
+    "protocol_sha256": "3db2016e2446295e2c14e260d26f41018d9980f07035d2a481ae22ad39f33647",
+    "study_note": "CLIENT and SERVER share a machine and clock. Labels mark completed client calls. Accept times and closed-file modification times can precede those calls. This controlled workload uses unique object names and sequential operations.",
+    "timing": "point",
+    "tolerance_seconds": 2
+  },
+  "study": "loopback-points-v1",
+  "summaries": {
+    "bulk": {
+      "events": 36,
+      "findings": 40,
+      "findings_sha256": "f27cac11312a9ccba34e3be0a8430a9ece9c18c6612ade5b96e4ef7adc35697e",
+      "input_id": "0cf09875627acc4709be647745f140802aaceb20d2360edfaca3950e3181dec8",
+      "labels_sha256": "6a7c31e88143b67ba57b2887d55034f1731844f55d6c7ed388f91956d3e2ca2d",
+      "timeline_sha256": "6710a34f29435654d922bb2c040a1e8828d4c0b4f65e5f9503f79c2e7323f38f",
+      "without-disk_sha256": "61f43ef7c50ca4b906a19943290589d144d75486b17c156d695c969e967b3bbe",
+      "without-network_sha256": "e4b99d45f3ea775f8fb5c271a198285e98467e9e9d02410c276f1839c999cfe5"
+    },
+    "burst": {
+      "events": 36,
+      "findings": 40,
+      "findings_sha256": "d79884fd80c3eff82b8b2848da54947e383c284911f6b004c9f665cb499e3ecf",
+      "input_id": "c688a9fb6e50cdad01b5e6f4a747691284021ef2e7ffd354a81d968b1019cc77",
+      "labels_sha256": "1380720d924ae2f60e490172a85f0fb9029e68f081ab8ca6711564bfcc55dd2c",
+      "timeline_sha256": "b430c7864148e3b0f66b3a9616d84b40d2d4d478ef860fa24f125c78d43352af",
+      "without-disk_sha256": "d66c547a013d73ef055f62e9d67389b0aeee37ba7e8cf165711d200e769b9e4e",
+      "without-network_sha256": "a98b6f15f185b2a1ca99c25f72b0d00179da19fc3c1bab175dfc9b2e1ae68919"
+    },
+    "delayed": {
+      "events": 36,
+      "findings": 40,
+      "findings_sha256": "14dcb6e8e791530a9dc0d49d9d7ad04a6d9fce0279f7aec652a7d95c2f0318f6",
+      "input_id": "ad6c445ccaa058493bcd5252a6a21e39a690155f4792a65edd5ace2d8506b9e5",
+      "labels_sha256": "35180ef3a4e467c879aceaf1520fff10dab3de40570c1ea9f6efefae21ffd12c",
+      "timeline_sha256": "629fd2a18c493285aa4f0e6345e80334b32e2ea1a27e380cfd925180768ac669",
+      "without-disk_sha256": "dff3f0aad9478e6f21c5e687828ede92076c0b3178114d9ef97e8d0b66abf2a0",
+      "without-network_sha256": "fa27eb4aff2c02e4e428246eabeff7b6dc902f2c20bca89edaa4291c78d21a51"
+    },
+    "steady": {
+      "events": 36,
+      "findings": 40,
+      "findings_sha256": "c8512289244de16da60f59c15edee5d3d13f98bf53ccd4b5e706e3ef0fdcf3cd",
+      "input_id": "0bfedfa6fc23716b3bdb025e9fc4b6214fb794e34c28440f87245a60f71a2d69",
+      "labels_sha256": "f16d5108c88e1bd69ff6e2b55bbf99117d2d5bb27b1c8876b628476e2211e6a3",
+      "timeline_sha256": "01d53ff399305d7602c4222781f02c814d4d1b2a12179cb784960cfb7463882e",
+      "without-disk_sha256": "3e00b134e5098d36c6ae79641de792823c78137bde92eb1ae48ee200b5313ec4",
+      "without-network_sha256": "60d9ab277373cc78d13062a8c916822dd3b82fcbb2e701bf691d6e36ed164bc2"
+    }
+  }
+}
