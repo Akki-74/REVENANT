@@ -1,5 +1,5 @@
-import {ArrowRight, ChartColumn, FileCheck, Layers} from 'lucide-react'
-import {caseLink, clock, date, label, percentage, provenanceLink, timingCaption, useJSON} from './model'
+import {ArrowRight, ChartColumn, Download, FileCheck, Layers} from 'lucide-react'
+import {caseLink, caseURL, clock, date, label, percentage, provenanceLink, timingCaption, useJSON} from './model'
 import type {Benchmark, BenchmarkCase, CaseData, Catalog, Metrics} from './model'
 import './benchmark.css'
 
@@ -34,7 +34,7 @@ export function Review({result,findings}:{result:NonNullable<CaseData['evaluatio
   const observed = new Map(findings.map(f=>[f.finding_id,f]))
   return <div className="score-review">
     {result.matches.length > 0 && <details>
-      <summary>Inspect {result.matches.length} matched actions</summary>
+      <summary>Inspect {result.matches.length} matched {result.matches.length===1?'action':'actions'}</summary>
       <div className="table-wrap"><table>
         <thead><tr><th>Reference action</th><th>Finding</th>{interval ?
           <><th>Finding · UTC</th><th>Start · UTC</th><th>End · UTC</th></> : <th>Finding − reference</th>}</tr></thead>
@@ -42,7 +42,7 @@ export function Review({result,findings}:{result:NonNullable<CaseData['evaluatio
           const finding = observed.get(m.finding_id)
           return <tr key={m.action_id}>
             <td className="mono">{m.action_id}</td>
-            <td>{finding && <div>{label(finding.action)}</div>}<FindingLink id={m.finding_id}/></td>
+            <td>{finding && <div>{label(finding.action)} · {finding.object}</div>}<FindingLink id={m.finding_id}/></td>
             {interval ? <><td>{finding?.utc}</td><td>{m.start_utc}</td><td>{m.end_utc}</td></> :
               <td>{m.delta_seconds===null?'N/A':m.delta_seconds===0?'Same UTC second':(m.delta_seconds>0?'+':'')+m.delta_seconds+' s'}</td>}
           </tr>
@@ -70,9 +70,10 @@ function Collection({report,session}:{report:Benchmark,session:BenchmarkCase}) {
   const slugs = new Map(data?.cases.map(c=>[c.case_id,c.slug]))
   return <section className="panel evaluation benchmark">
     <div className="panel-head"><h2><ChartColumn size={18}/>All sessions <span className="count">{report.case_count}</span></h2>
-      <span className="muted">Rates use pooled counts across sessions</span>
+      <a className="text-btn" href={caseURL('/api/benchmark')} download="benchmark.json"><Download size={14}/>Export results</a>
     </div>
     <Rates metrics={report.overall}/>
+    <p className="summary-line muted">Rates use pooled counts across sessions. The sessions share a guest clock and a Windows baseline.</p>
     <div className="inset">
       <div className="table-wrap"><table>
         <thead><tr><th>Session</th><ScoreHeaders report={report}/></tr></thead>
@@ -117,7 +118,7 @@ export function BenchmarkView({report,session,data}:{
       <Rates metrics={session.metrics}/>
       <div className="inset score-method">
         {session.scope && <p>{session.scope}</p>}
-        <p>Independent labels · {source ? <a className="text-btn" href={source} target="_blank" rel="noreferrer">{session.label_source}</a> : session.label_source}</p>
+        <p>Independent labels · {source ? <a className="text-btn" href={source} target="_blank" rel="noreferrer">View the original action diary</a> : session.label_source}</p>
         <p className="muted">{timingCaption(report)} Unresolved findings are excluded from predictions. N/A means the denominator is zero.</p>
       </div>
       <div className="inset">

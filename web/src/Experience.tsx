@@ -157,7 +157,7 @@ export default function Experience({data}:{data:CaseData}){
             <p className="rv-tagline">{demo?'Reconstruct the incident.':data.title}</p>
             <p>{total?'Trace':'Explore'} {data.event_count.toLocaleString()} {data.event_count===1?'observation':'observations'} {available.length?'from '+activeNames:''} across {hosts.length} {hosts.length===1?'host':'hosts'}. {demo?
               'Did the document reach the file server? Follow the records from the first process to the final write.':
-              session?'Compare the reconstruction with '+session.metrics.total.toLocaleString()+' independently labeled actions.':
+              session?'Compare the reconstruction with '+session.metrics.total.toLocaleString()+' independently labeled '+(session.metrics.total===1?'action.':'actions.'):
               total?'Review the evidence behind each finding.':'Browse the recorded activity and check its source and limitations.'}</p>
             <div className="rv-actions">
               {total>0?<button className="rv-solid" onClick={toggle}><Play size={15} fill="currentColor"/>Replay case</button>:
