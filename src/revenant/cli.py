@@ -47,6 +47,11 @@ def arguments():
     population.add_argument("--session", choices=SESSIONS, action="append", help="Select development sessions")
     population.add_argument("--holdout", action="store_true", help="Evaluate both predeclared unused sessions")
     benchmark.add_argument("--download", action="store_true", help="Fetch missing pinned public CSVs via HTTPS")
+    collect = commands.add_parser("collect-lab", help="Collect four controlled loopback sessions on this machine")
+    collect.add_argument("--out", type=Path, required=True, help="Fresh capture directory")
+    replay = commands.add_parser("lab", help="Replay a complete lab capture offline and score the frozen runs")
+    replay.add_argument("--capture", type=Path, required=True)
+    replay.add_argument("--out", type=Path, required=True, help="Fresh analysis directory outside the capture")
     serve = commands.add_parser("serve", help="Serve one verified run or public library on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     target = serve.add_mutually_exclusive_group(required=True)
@@ -122,6 +127,14 @@ def main(argv=None):
             result = build(args.out, args.cache, args.session, args.download, holdout=args.holdout)
             print(json.dumps({"case_count": result["case_count"], "timing": result["timing"],
                               "overall": result["overall"]}, indent=2))
+        elif args.command == "collect-lab":
+            from .lab import capture
+            receipt = capture(args.out)
+            print(f"Collected {len(receipt['sessions'])} controlled sessions in {args.out}")
+        elif args.command == "lab":
+            from .lab import build
+            result = build(args.capture, args.out)
+            print(json.dumps({k: result[k] for k in ("case_count", "overall", "controls", "by_action")}, indent=2))
         elif args.command == "serve":
             import uvicorn
             from .api import create_app, WEB

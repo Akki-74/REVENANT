@@ -7,6 +7,7 @@ import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
+from . import lab
 from .datasets import DATASETS
 from .datasets.westminster import HOLDOUT, SESSIONS
 from .study import HOLDOUT_ID, ID as STUDY_ID, verified_report
@@ -52,7 +53,7 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
         names = config["cases"]
         study_id = config.get("study")
         is_study = study_id in (STUDY_ID, HOLDOUT_ID)
-        allowed = {STUDY_ID: SESSIONS, HOLDOUT_ID: HOLDOUT, None: DATASETS}.get(study_id, ())
+        allowed = {STUDY_ID: SESSIONS, HOLDOUT_ID: HOLDOUT, lab.ID: lab.PROFILES, None: DATASETS}.get(study_id, ())
         if (not isinstance(names, list) or any(s not in allowed for s in names)
                 or active not in names or len(set(names)) != len(names)):
             raise ValueError("Invalid public case catalog")
@@ -61,9 +62,10 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
             raise ValueError("Run outside selected library")
     cases = {slug: _load(path) for slug, path in paths.items()}
     if library is not None:
+        kind = "lab" if study_id == lab.ID else "public"
         for slug, data in cases.items():
             expected = config["summaries"][slug]
-            if (data["case_id"] != "PUBLIC-" + slug.upper() or data.get("kind") != "public"
+            if (data["case_id"] != kind.upper() + "-" + slug.upper() or data.get("kind") != kind
                     or data["event_count"] != expected["events"]
                     or data["finding_count"] != expected["findings"]
                     or data["outputs"]["timeline.csv"] != expected["timeline_sha256"]
@@ -72,6 +74,8 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
                 raise ValueError(f"Case does not match the library: {slug}")
         if is_study:
             benchmark, evaluations = verified_report(library, config, cases)
+        elif study_id == lab.ID:
+            benchmark, evaluations = lab.verified_report(library, config, cases)
     catalog = [{"slug": slug, "sources": sorted({e["source"] for e in m["evidence"]
                                                 if e["status"] == "verified"}),
                 "kind": m.get("kind", "local"),
