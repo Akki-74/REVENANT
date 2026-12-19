@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import duckdb
 
-from . import __version__
+from . import __version__, launches
 from .correlation import RULE_VERSION, WINDOW_SECONDS, correlate
 from .intake import load_case
 from .store import build_db, canonical, csv_text
@@ -118,12 +118,14 @@ def reconstruct(case: Path, out: Path, omit=()) -> dict:
     present = {e["source"] for e in evidence}
     if set(omit) - present:
         raise ValueError("Cannot omit a source absent from the manifest")
-    findings = correlate(events)
+    findings = correlate(events) + launches.infer(events)
     if data["kind"] == "public" and data["case_id"] == "PUBLIC-NETWORK":
         from .datasets import network
         if data["provenance"] == list(network.SOURCES.values()) and events:
             findings.extend(network.findings(events))
+    findings.sort(key=lambda f: (f["utc"] is None, f["utc"], f["finding_id"]))
     config = {"rules": RULE_VERSION, "window_seconds": WINDOW_SECONDS, "omit": sorted(set(omit)),
+              "launch_rules": launches.RULE_VERSION, "launch_window_seconds": launches.WINDOW_SECONDS,
               "clock_offsets_ms": {e["evidence_id"]: e["clock_offset_ms"] for e in evidence}}
     times = [e["utc"] for e in events if e["utc"]]
     meta = {
