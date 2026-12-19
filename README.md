@@ -2,6 +2,18 @@
 
 REVENANT reconstructs activity across Windows hosts from structured event, memory, network, and disk records. It runs locally. The 3D case viewer, investigation workspace, and command line all read the same reconstruction.
 
+## Run the v0.3 independent benchmark
+
+Open the [3D overview](http://127.0.0.1:8769/) or [evaluation workspace](http://127.0.0.1:8769/?case=s2#workspace?view=Evaluation). Use **Switch case** to explore seven Windows 11 sessions. The [Westminster study](docs/westminster.md) supplies full Security and Prefetch exports plus separate, researcher-recorded action intervals. The benchmark freezes all 21 reconstructions before it reads any action diary.
+
+The prepared library has 168 observations and 24 in-scope application launches. All 24 scored predictions matched a reference interval. Eleven additional Chrome traces remain unresolved and are excluded from precision. With Security withheld, the Prefetch-only run produced two false positives. The source study used one VM baseline and a shared clock. These results apply to this development sample. Exact-second accuracy and performance on held-out sessions remain unmeasured.
+
+For a fresh checkout, follow the [installation steps](docs/cli.md#install-and-test) and [benchmark instructions](docs/cli.md#benchmark-the-westminster-sessions). Reopen the prepared library from PowerShell with the following command.
+
+```powershell
+.\.venv\Scripts\revenant.exe serve --library runs/v03 --port 8769
+```
+
 ## Explore the v0.2 public cases
 
 Open the [3D case library](http://127.0.0.1:8768/) or the [Windows channel comparison](http://127.0.0.1:8768/?case=windows#workspace?view=Evaluation). Use **Switch case** to move between Windows process logs, NTFS metadata, a Zeek capture excerpt and a Volatility process list. The four samples come from different systems and stay in separate cases.
@@ -58,6 +70,6 @@ The synthetic case contains **17 observations and five labeled actions**. The co
 
 ## Current limits
 
-The public import reads selected records from pinned EVTX and NTFS samples and two published log excerpts. Custom cases use structured exports that fit in memory. Correlation requires normalized event kinds and consistent host and object identities. The tool does not acquire live data or parse whole disk or memory images.
+Public imports use pinned exports and bounded EVTX and NTFS samples. Custom cases use structured exports that fit in memory. Correlation requires normalized event kinds and consistent host and object identities. The tool does not acquire live data or parse whole disk or memory images.
 
 Keep private data under `cases/` and derived artifacts under `runs/`. Both are ignored by Git. The custody log covers local receipt, verification, and analysis. Preserve collection and transfer records separately. Only open runs and manifests from trusted sources. Checksums detect changes relative to a known manifest and do not establish who supplied it.

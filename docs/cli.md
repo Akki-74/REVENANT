@@ -29,6 +29,30 @@ try {
 
 The build writes `web/dist`. Rebuild after editing the dashboard. The CLI can reconstruct, verify, score, and export cases without this directory.
 
+## Benchmark the Westminster sessions
+
+The [study guide](westminster.md) explains the source selection, logger and limits. On a fresh installation, the first command downloads 21 pinned CSV files, approximately 241 MB in total, into the ignored `cases/source-cache` directory. The default behavior without `--download` is offline. Each import needs a new output directory.
+
+```powershell
+.\.venv\Scripts\revenant.exe benchmark --download --out runs/v03
+.\.venv\Scripts\revenant.exe serve --library runs/v03 --port 8769
+```
+
+Open the [evaluation workspace](http://127.0.0.1:8769/?case=s2#workspace?view=Evaluation) to follow a matched launch to its Security and Prefetch records. Expand **Compare source omissions across sessions** to check the aggregate results or select **Export results** to download the JSON report. The dashboard binds to loopback. Stop it with Ctrl+C.
+
+The default benchmark includes `s2`, `s4-r1` through `s4-r3`, and `s7-r1` through `s7-r3`. Repeat `--session` to select a subset. For example, after populating the cache, use the following offline commands.
+
+```powershell
+.\.venv\Scripts\revenant.exe benchmark --session s2 --session s7-r1 --out runs/v03-subset
+Get-Content runs/v03-subset/benchmark.md
+.\.venv\Scripts\revenant.exe verify --run runs/v03-subset/s2/run
+.\.venv\Scripts\python.exe -m pytest -q tests/test_study.py tests/test_westminster.py
+```
+
+Each session stores sanitized inputs under `evidence/`, full predictions under `run/`, reduced runs under `without-windows/` and `without-disk/`, and a separate `actions.csv`. The library verifies results against the frozen runs, labels and catalog before serving. The [expected counts and hashes](../validation/westminster/expected.json) cover the seven-session rebuild. Tests requiring the original CSVs skip when those files are absent.
+
+For custom cases, adding an `end_utc` column to the reference CSV makes every row an inclusive interval. Both bounds need a UTC offset, seconds and at most six fractional digits. Use `utc` for the start. Intervals for the same action, host, peer and object must be disjoint. The scorer uses the earliest matching prediction and breaks ties by finding ID. No extra time tolerance applies. Unmatched predictions count as false positives. Reference CSVs without `end_utc` retain point scoring.
+
 ## Import public cases
 
 See the [public data guide](public-data.md) for the source selection, assumptions, and reproduction checks. Run the first command once in a new checkout. Use the second command whenever you want to reopen the prepared library.

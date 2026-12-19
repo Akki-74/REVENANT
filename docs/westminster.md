@@ -26,6 +26,22 @@ After reconstruction is frozen, REVENANT pairs the selected `start` and `end` en
 
 The researcher recorded labels independently of the forensic artifacts. The diary and both evidence sources share the guest clock, so their agreement cannot establish the accuracy of that clock. The sessions also reuse a common VM baseline. The scenarios and target applications were known during development. Treat this as a controlled benchmark with no held-out test set. Its scope does not extend to other applications, users or environments.
 
+## What the benchmark found
+
+The [launch rule](../src/revenant/launches.py) treats a matching process created by Explorer or the shell host as a launch candidate. A Prefetch entry within five seconds can support the nearest unique candidate on the same host for the same program. Equal distances remain unresolved. For Prefetch entries with no shell candidate, a nearby child or other process provides an alternative explanation. Otherwise the first execution in each five-second group anchors a single-source candidate. The grouping window never extends with later entries.
+
+Every full and reduced reconstruction finishes before the benchmark opens the first diary. The five-second rule above joins evidence only. The scorer separately requires a one-to-one match inside the recorded interval with the same action, program and host.
+
+| Inputs | Matched / labels | Scored predictions | False positives | Unresolved | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Security and Prefetch | 24/24 | 24 | 0 | 11 | 100% | 100% | 100% |
+| Security only | 24/24 | 24 | 0 | 0 | 100% | 100% | 100% |
+| Prefetch only | 24/24 | 26 | 2 | 0 | 92.31% | 100% | 96% |
+
+All 24 scored launches had citations from both sources. Eleven Chrome traces could also be explained by child processes. They remain visible as unresolved findings and do not enter the prediction count. Security alone recovered the same 24 labels. Adding Prefetch supplied corroboration without increasing measured recall. The diary intervals ranged from about 17 to 85 seconds, so even a match gives limited information about exact timing.
+
+Precision uses matched actions divided by scored predictions. Recall uses matched actions divided by reference actions. F1 is twice the number of matches divided by the sum of those two denominators. REVENANT pools counts across sessions. Scenario 2 contributes 18 of the 24 labels, so the pooled rates mainly reflect that session. Follow the [reproduction steps](cli.md#benchmark-the-westminster-sessions) to repeat the comparison.
+
 ## Attribution
 
 Abbas, S. M. S. (2026). *Correlating Windows Artifacts Evidence to Reconstruct User Activity: A Forensic Analysis of Prefetch, Event Logs and ShellBags*. MSc dissertation, University of Westminster. REVENANT uses published CSV exports and action diaries from the [companion repository at revision 4786502](https://github.com/dx7er/msc-diss-7csef001w/tree/4786502481cb6de52d4b568c73b1281820390902). The [upstream license](https://github.com/dx7er/msc-diss-7csef001w/blob/4786502481cb6de52d4b568c73b1281820390902/LICENSE.md) describes the terms for the study’s code and written material.
