@@ -10,6 +10,7 @@ import duckdb
 
 from . import __version__
 from .datasets import DATASETS, build_library
+from .datasets.westminster import SESSIONS
 from .intake import SOURCES
 from .pipeline import reconstruct, verify, write
 from .store import csv_text, query
@@ -39,6 +40,11 @@ def arguments():
     public.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
     public.add_argument("--dataset", choices=DATASETS, action="append", help="Repeat to select multiple cases")
     public.add_argument("--download", action="store_true", help="Fetch missing pinned public sources via HTTPS")
+    benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
+    benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
+    benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
+    benchmark.add_argument("--session", choices=SESSIONS, action="append", help="Repeat to select multiple sessions")
+    benchmark.add_argument("--download", action="store_true", help="Fetch missing pinned public CSVs via HTTPS")
     serve = commands.add_parser("serve", help="Serve one verified run or public library on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     target = serve.add_mutually_exclusive_group(required=True)
@@ -70,11 +76,12 @@ def experiment(case: Path, out: Path, truth: Path):
     lines = ["# Evidence comparison", "", f"Case {meta['case_id']} · Reference actions {result['total']}",
              "", "| Source omitted | Matched | Same second | False positives | Unresolved |",
              "|---|---:|---:|---:|---:|",
-             f"| None | {result['matched']} | {result['same_second']} | "
+             f"| None | {result['matched']} | {result['same_second'] if result['same_second'] is not None else 'N/A'} | "
              f"{len(result['false_positives'])} | {len(result['unresolved'])} |"]
     notes = []
     for row in result["comparisons"]:
-        lines.append(f"| {row['omitted']} | {row['matched']} | {row['same_second']} | "
+        exact = row["same_second"] if row["same_second"] is not None else "N/A"
+        lines.append(f"| {row['omitted']} | {row['matched']} | {exact} | "
                      f"{row['false_positives']} | {row['unresolved']} |")
         for key, label in (("lost_actions", "Lost"), ("gained_actions", "Gained"),
                            ("unresolved_claims", "Unresolved")):
@@ -108,6 +115,11 @@ def main(argv=None):
         elif args.command == "public":
             print(json.dumps(build_library(args.out, args.cache, args.dataset or DATASETS,
                                            download=args.download), indent=2))
+        elif args.command == "benchmark":
+            from .study import build
+            result = build(args.out, args.cache, args.session or SESSIONS, args.download)
+            print(json.dumps({"case_count": result["case_count"], "timing": result["timing"],
+                              "overall": result["overall"]}, indent=2))
         elif args.command == "serve":
             import uvicorn
             from .api import create_app, WEB

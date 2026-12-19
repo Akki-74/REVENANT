@@ -8,6 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
 from .datasets import DATASETS
+from .datasets.westminster import SESSIONS
+from .study import ID as STUDY_ID, verified_report
 from .pipeline import channel_check, read, verify
 from .scoring import latest
 from .store import csv_text, query
@@ -36,6 +38,8 @@ def _load(root: Path):
 
 
 def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | None = None) -> FastAPI:
+    benchmark, evaluations = None, {}
+    is_study = False
     if (root is None) == (library is None):
         raise ValueError("Provide one run or library")
     if library is None:
@@ -46,7 +50,9 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
         config = read(library / "catalog.json")
         active = config["active"]
         names = config["cases"]
-        if (not isinstance(names, list) or any(s not in DATASETS for s in names)
+        is_study = config.get("study") == STUDY_ID
+        allowed = SESSIONS if is_study else DATASETS
+        if (not isinstance(names, list) or any(s not in allowed for s in names)
                 or active not in names or len(set(names)) != len(names)):
             raise ValueError("Invalid public case catalog")
         paths = {slug: (library / slug / "run").resolve() for slug in names}
@@ -57,10 +63,14 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
         for slug, data in cases.items():
             expected = config["summaries"][slug]
             if (data["case_id"] != "PUBLIC-" + slug.upper() or data.get("kind") != "public"
+                    or data["event_count"] != expected["events"]
+                    or data["finding_count"] != expected["findings"]
                     or data["outputs"]["timeline.csv"] != expected["timeline_sha256"]
                     or data["outputs"]["findings.json"] != expected["findings_sha256"]
                     or slug == "windows" and not data["channel_check"]):
                 raise ValueError(f"Case does not match the library: {slug}")
+        if is_study:
+            benchmark, evaluations = verified_report(library, config, cases)
     catalog = [{"slug": slug, "sources": sorted({e["source"] for e in m["evidence"]
                                                 if e["status"] == "verified"}),
                 "kind": m.get("kind", "local"),
@@ -85,7 +95,15 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
 
     @app.get("/api/case")
     def overview(slug: str = Depends(selected)):
+        if benchmark is not None:
+            return {**cases[slug], "evaluation": evaluations[slug], "benchmark": benchmark}
         return {**cases[slug], "evaluation": latest(paths[slug], cases[slug])}
+
+    @app.get("/api/benchmark")
+    def benchmark_report(slug: str = Depends(selected)):
+        if benchmark is None:
+            raise HTTPException(404, "This library has no benchmark")
+        return benchmark
 
     @app.get("/api/channel-check")
     def comparison(slug: str = Depends(selected)):
