@@ -1,5 +1,5 @@
 import {ArrowRight, ChartColumn, Download, FileCheck, Layers} from 'lucide-react'
-import {caseLink, caseURL, clock, date, label, percentage, provenanceLink, timingCaption, useJSON} from './model'
+import {caseLink, caseURL, clock, date, label, percentage, provenanceLink, referenceTimestamp, secondDifference, timingCaption, useJSON} from './model'
 import type {Benchmark, BenchmarkCase, CaseData, Catalog, Metrics} from './model'
 import './benchmark.css'
 
@@ -36,15 +36,17 @@ export function Review({result,findings}:{result:NonNullable<CaseData['evaluatio
     {result.matches.length > 0 && <details>
       <summary>Inspect {result.matches.length} matched {result.matches.length===1?'action':'actions'}</summary>
       <div className="table-wrap"><table>
-        <thead><tr><th>Reference action</th><th>Finding</th>{interval ?
-          <><th>Finding · UTC</th><th>Start · UTC</th><th>End · UTC</th></> : <th>Finding − reference</th>}</tr></thead>
+        <thead><tr><th>Reference action</th><th>Finding</th><th>Finding · UTC</th>{interval ?
+          <><th>Start · UTC</th><th>End · UTC</th></> :
+          <><th>Reference · UTC</th><th>Finding − reference · whole seconds</th></>}</tr></thead>
         <tbody>{result.matches.map(m=>{
           const finding = observed.get(m.finding_id)
           return <tr key={m.action_id}>
             <td className="mono">{m.action_id}</td>
             <td>{finding && <div>{label(finding.action)} · {finding.object}</div>}<FindingLink id={m.finding_id}/></td>
-            {interval ? <><td>{finding?.utc}</td><td>{m.start_utc}</td><td>{m.end_utc}</td></> :
-              <td>{m.delta_seconds===null?'N/A':m.delta_seconds===0?'Same UTC second':(m.delta_seconds>0?'+':'')+m.delta_seconds+' s'}</td>}
+            <td>{finding?.utc}</td>
+            {interval ? <><td>{m.start_utc}</td><td>{m.end_utc}</td></> :
+              <><td>{referenceTimestamp(m.reference_utc)}</td><td>{secondDifference(m.delta_seconds)}</td></>}
           </tr>
         })}</tbody>
       </table></div>
@@ -73,7 +75,13 @@ function Collection({report,session}:{report:Benchmark,session:BenchmarkCase}) {
       <a className="text-btn" href={caseURL('/api/benchmark')} download="benchmark.json"><Download size={14}/>Export results</a>
     </div>
     <Rates metrics={report.overall}/>
-    <p className="summary-line muted">Rates use pooled counts across sessions. The sessions share a guest clock and a Windows baseline.</p>
+    <p className="summary-line muted">Rates use pooled counts from this benchmark only. {report.study_note}</p>
+    {report.controls && <div className="score-controls">
+      <div><h2>Negative controls</h2>
+        <small>All sessions · {report.controls.total} requests where no file save was expected</small></div>
+      <div><strong className={report.controls.false_saves?'errors':'ok'}>{report.controls.false_saves}</strong><small>False saves</small></div>
+      <div><strong>{report.controls.unresolved}</strong><small>Unresolved</small></div>
+    </div>}
     <div className="inset">
       <div className="table-wrap"><table>
         <thead><tr><th>Session</th><ScoreHeaders report={report}/></tr></thead>
@@ -118,8 +126,12 @@ export function BenchmarkView({report,session,data}:{
       <Rates metrics={session.metrics}/>
       <div className="inset score-method">
         {session.scope && <p>{session.scope}</p>}
-        <p>Independent labels · {source ? <a className="text-btn" href={source} target="_blank" rel="noreferrer">View the original action diary</a> : session.label_source}</p>
+        <p>Label source · {source ? <a className="text-btn" href={source} target="_blank" rel="noreferrer">View original labels at {new URL(source).hostname}</a> : session.label_source}</p>
         <p className="muted">{timingCaption(report)} Unresolved findings are excluded from predictions. N/A means the denominator is zero.</p>
+        {!!data.limitations?.length && <details>
+          <summary>Session limitations</summary>
+          <ul>{data.limitations.map((text,index)=><li key={index}>{text}</li>)}</ul>
+        </details>}
       </div>
       <div className="inset">
         <h2><Layers size={17}/>Source comparison</h2>

@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {availableLayers, benchmarkCase, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, replayWindow, searchParams, timingCaption} from '../src/model.ts'
+import {availableLayers, benchmarkCase, captureLocation, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, referenceTimestamp, replayWindow, searchParams, secondDifference, timingCaption} from '../src/model.ts'
+
+test('loopback aliases identify endpoints on one machine only for lab captures', () => {
+  assert.equal(captureLocation('lab',['CLIENT','SERVER']),'2 endpoints on one machine')
+  assert.equal(captureLocation('public',['CLIENT','SERVER']),'2 hosts')
+  assert.equal(captureLocation('synthetic',['WS01']),'1 host')
+})
+
+test('point labels keep subsecond precision when converted to UTC', () => {
+  assert.equal(referenceTimestamp('2026-06-01T00:15:30.987654+01:00'),'2026-05-31T23:15:30.987654Z')
+  assert.equal(referenceTimestamp('2026-06-01T00:15:30.1234567Z'),'2026-06-01T00:15:30.1234567Z')
+  assert.equal(referenceTimestamp('2026-06-01T00:15:30-02:00'),'2026-06-01T02:15:30Z')
+  assert.equal(referenceTimestamp(undefined),'Not recorded')
+})
+
+test('point matches display the scored calendar second difference', () => {
+  const caption = timingCaption({tolerance_seconds:2})
+  assert.match(caption,/drops fractional seconds/)
+  assert.match(caption,/same UTC calendar second/)
+  assert.equal(secondDifference(-1),'-1 s')
+  assert.equal(secondDifference(0),'Same UTC second')
+  assert.equal(secondDifference(2),'+2 s')
+  assert.equal(secondDifference(null),'N/A')
+})
 
 test('interval labels convey measured windows and never imply an exact time', () => {
   const caption = timingCaption({timing:'interval',tolerance_seconds:null})

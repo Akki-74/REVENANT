@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CirclePause, CirclePlay, Layers, Mouse, Pause, Play, RotateCcw, ScanLine, SkipBack, SkipForward} from 'lucide-react'
 import '@fontsource/barlow-condensed/latin-600.css'
-import {availableLayers,benchmarkCase,caseLabel,clock,date,label,replayWindow,unique} from './model'
+import {availableLayers,benchmarkCase,captureLocation,caseLabel,clock,date,label,replayWindow,unique} from './model'
 import {CaseSwitcher} from './CaseLibrary'
 import type {CaseData} from './model'
 import {mountRig,sources} from './hardware'
@@ -18,7 +18,7 @@ const explanation=[
 const descriptions=[
   'Inspect Windows records in time order. Check the recorded host, event type and source fields before drawing conclusions.',
   'Inspect the process and memory records captured in this snapshot. Collection time and process activity can describe different moments.',
-  'Inspect recorded communication between endpoints. Network activity alone cannot establish what happened on either host.',
+  'Inspect communication between endpoints. A connection alone cannot establish whether a file was saved.',
   'Inspect filesystem observations and compare source timestamps with their normalized values in the workspace.'
 ]
 const pad=(n:number)=>String(n).padStart(2,'0')
@@ -155,9 +155,9 @@ export default function Experience({data}:{data:CaseData}){
             <div className="rv-eyebrow"><i/> Digital forensics <span>/</span> {caseLabel(data)}</div>
             <h1>REVENANT</h1>
             <p className="rv-tagline">{demo?'Reconstruct the incident.':data.title}</p>
-            <p>{total?'Trace':'Explore'} {data.event_count.toLocaleString()} {data.event_count===1?'observation':'observations'} {available.length?'from '+activeNames:''} across {hosts.length} {hosts.length===1?'host':'hosts'}. {demo?
+            <p>{total?'Trace':'Explore'} {data.event_count.toLocaleString()} {data.event_count===1?'observation':'observations'} {available.length?'from '+activeNames:''} across {captureLocation(data.kind,hosts)}. {demo?
               'Did the document reach the file server? Follow the records from the first process to the final write.':
-              session?'Compare the reconstruction with '+session.metrics.total.toLocaleString()+' independently labeled '+(session.metrics.total===1?'action.':'actions.'):
+              session?'Compare the reconstruction with '+session.metrics.total.toLocaleString()+(data.kind==='lab'?' separately logged ':' independently labeled ')+(session.metrics.total===1?'action.':'actions.'):
               total?'Review the evidence behind each finding.':'Browse the recorded activity and check its source and limitations.'}</p>
             <div className="rv-actions">
               {total>0?<button className="rv-solid" onClick={toggle}><Play size={15} fill="currentColor"/>Replay case</button>:

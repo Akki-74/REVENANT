@@ -102,7 +102,7 @@ function FiltersBar({data, filters, change}: {data:CaseData,filters:Filters,chan
       <Search size={16}/>
       <input type="search" placeholder="Search records" aria-label="Search records" value={filters.q} onChange={e => set('q')(e.target.value)}/>
     </div>
-    <Select title="Host" value={filters.host} items={unique(data.evidence.map(x=>x.host))} onChange={set('host')}/>
+    <Select title={data.kind==='lab'?'Endpoint':'Host'} value={filters.host} items={unique(data.evidence.map(x=>x.host))} onChange={set('host')}/>
     <Select title="Source" value={filters.source} items={unique(data.evidence.map(x=>x.source))} onChange={set('source')}/>
     <Select title="Assessment" value={filters.assessment} items={['corroborated','single-source','unresolved']} onChange={set('assessment')}/>
     <button aria-expanded={showTime} className={'control' + (filters.start || filters.end ? ' selected':'')} onClick={() => setShowTime(!showTime)}>
@@ -146,7 +146,7 @@ export function Timeline({data, page, error, filters, change, offset, move, sele
           data.event_count ? 'No observations match these filters.' : 'This run has no observations.'}
           {Object.values(filters).some(Boolean) && <button className="text-btn" onClick={()=>change(initialFilters)}>Clear filters</button>}</Empty> :
         <>
-          <div className="row columns"><span className="inline">Time · UTC <ArrowDown size={12}/></span><span>Host</span><span>Source</span><span>Activity</span><span>Object</span></div>
+          <div className="row columns"><span className="inline">Time · UTC <ArrowDown size={12}/></span><span>{data.kind==='lab'?'Endpoint':'Host'}</span><span>Source</span><span>Activity</span><span>Object</span></div>
           {records.map((event,index) => {
             const active = selection?.event === event.event_id
             const linked = !selection?.event && selection?.finding?.event_ids.includes(event.event_id)

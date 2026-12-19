@@ -4,7 +4,7 @@ import {AlertCircle, ArrowRight, ChartColumn, ChevronRight, Database, Download, 
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './styles.css'
-import {benchmarkCase, caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, percentage, searchParams, timingCaption, unique, useJSON} from './model'
+import {benchmarkCase, captureLocation, caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, percentage, searchParams, timingCaption, unique, useJSON} from './model'
 import type {CaseData, Page, Selection, View} from './model'
 import {CopyId, Inspector, Status} from './Inspector'
 import {PAGE_SIZE, Timeline} from './Timeline'
@@ -104,8 +104,9 @@ function EvaluationView({data}: {data:CaseData}) {
   </>
   if (!result) return <section className="panel empty"><ChartColumn/><h3>Not evaluated</h3>Score this run against an answer key to see its results.</section>
   const interval = result.timing === 'interval'
+  const reviewable = interval || data.kind === 'lab'
   const predicted = result.matched + result.false_positives.length
-  return <>{comparison}<section className={'panel evaluation'+(interval?' benchmark':'')}>
+  return <>{comparison}<section className={'panel evaluation'+(reviewable?' benchmark':'')}>
     <div className="panel-head"><h2><FileCheck size={18}/>Evaluation</h2>
       <span className="muted">{result.total} reference actions · {date(result.evaluated_at)} · {clock(result.evaluated_at)} UTC</span>
     </div>
@@ -136,7 +137,7 @@ function EvaluationView({data}: {data:CaseData}) {
         {!c.lost_actions.length && !c.gained_actions.length && !c.unresolved_claims.length && <span>Same recovered actions, no unresolved claims</span>}
       </div>)}
     </div>}
-    {interval ? <Review result={result} findings={data.findings}/> : <>
+    {reviewable ? <Review result={result} findings={data.findings}/> : <>
     <div className="summary-line"><strong>ATT&amp;CK coverage</strong><span className="mono muted">{percentage(result.technique_coverage)}</span></div>
     {(['missed','false_positives','unresolved','unsupported_techniques'] as const).map(group =>
       <div key={group} className="summary-line"><strong>{label(group)} · {result[group].length}</strong>
@@ -221,7 +222,7 @@ function CaseView({data,route}: {data:CaseData,route:string}) {
           <Download size={16}/>Export JSON</a>}
         <div className="meta">
           <span><Timer size={15}/>{date(data.first_utc)}{data.first_utc && ' · ' + clock(data.first_utc)}{data.last_utc && ' – ' + (date(data.first_utc)!==date(data.last_utc) ? date(data.last_utc)+' ' : '')+clock(data.last_utc)+' UTC'}</span>
-          <span title={hosts.join(', ')}><Monitor size={15}/>{hosts.length} {hosts.length === 1 ? 'host':'hosts'}</span>
+          <span title={hosts.join(', ')}><Monitor size={15}/>{captureLocation(data.kind,hosts)}</span>
           <span><Layers size={15}/>{data.event_count.toLocaleString()} {data.event_count === 1 ? 'observation':'observations'}</span>
           <span className="ok"><ShieldCheck size={15}/>{verified.length} verified {verified.length === 1 ? 'input':'inputs'}</span>
           <span>{caseLabel(data)}</span>

@@ -15,6 +15,12 @@
 .benchmark .score-ids { display:flex; gap:8px 16px; flex-wrap:wrap; align-items:center }
 .score-method { display:grid; gap:7px; line-height:1.6 }
 .score-method .text-btn { display:inline; padding:0; overflow-wrap:anywhere }
+.score-method summary { padding:5px 0 }
+.score-method ul { margin:4px 0; padding-left:18px; color:var(--muted) }
+.score-controls { display:flex; align-items:center; gap:14px 32px; flex-wrap:wrap; padding:16px 20px; border-top:1px solid var(--line) }
+.score-controls > div:first-child { flex:1 1 280px }
+.score-controls strong { font-size:21px; font-weight:550 }
+.score-controls .errors { color:var(--orange) }
 @media (max-width:570px) {
   .benchmark .stats { gap:16px; padding:16px }
   .benchmark .stats b { font-size:22px }

@@ -74,7 +74,7 @@ interface Evaluation extends Timing {
   evaluated_at: string
   comparisons: Comparison[]
   truth_sha256: string
-  matches: {action_id:string, finding_id:string, delta_seconds:number|null, start_utc?:string, end_utc?:string}[]
+  matches: {action_id:string, finding_id:string, delta_seconds:number|null, reference_utc?:string, start_utc?:string, end_utc?:string}[]
 }
 export interface Metrics {
   total: number
@@ -100,6 +100,8 @@ export interface BenchmarkCase {
 }
 export interface Benchmark extends Timing {
   case_count: number
+  study_note?: string
+  controls?: {total:number, false_saves:number, unresolved:number}
   overall: Metrics
   cases: BenchmarkCase[]
   ablations: {omitted:string, case_count:number, baseline:Metrics, metrics:Metrics}[]
@@ -186,6 +188,11 @@ export function caseLabel(data: Pick<CaseData,'kind'|'case_id'>) {
   return 'Local case'
 }
 
+export function captureLocation(kind:CaseData['kind'], hosts:string[]) {
+  if (kind === 'lab') return hosts.length + (hosts.length===1?' endpoint':' endpoints') + ' on one machine'
+  return hosts.length + (hosts.length===1?' host':' hosts')
+}
+
 export function benchmarkCase(data: Pick<CaseData,'case_id'|'benchmark'>) {
   return data.benchmark?.cases.find(entry=>entry.case_id === data.case_id)
 }
@@ -196,7 +203,22 @@ export function percentage(value:number|null) {
 
 export function timingCaption({timing,tolerance_seconds}:Timing) {
   if (timing === 'interval') return 'A finding must fall inside the recorded action interval. No extra tolerance is applied. The labels do not establish the exact action time.'
-  return 'Matches allow a difference of up to '+tolerance_seconds+' whole UTC seconds. Same-second recovery requires the same UTC calendar second.'
+  return 'Scoring drops fractional seconds from both UTC timestamps and allows a difference of up to '+tolerance_seconds+' whole UTC seconds. Same-second recovery counts only matches in the same UTC calendar second.'
+}
+
+export function secondDifference(delta:number|null) {
+  if (delta === null) return 'N/A'
+  if (delta === 0) return 'Same UTC second'
+  return (delta>0?'+':'')+delta+' s'
+}
+
+export function referenceTimestamp(value?:string) {
+  if (!value) return 'Not recorded'
+  if (value.endsWith('Z')) return value
+  // Date supports only milliseconds. Convert the offset without losing the supplied fraction.
+  const fraction = value.match(/\.\d+/)?.[0] || ''
+  const utc = new Date(value.replace(fraction,'')).toISOString().slice(0,-5)
+  return utc+fraction+'Z'
 }
 
 export function provenanceLink(value:string) {
