@@ -29,6 +29,10 @@ try {
 
 The build writes `web/dist`. Rebuild after editing the dashboard. The CLI can reconstruct, verify, score, and export cases without this directory.
 
+## Evaluate new sessions in v0.4
+
+See [v0.4 results and commands](v04-results.md) for the separate `benchmark --holdout`, `collect-lab` and `lab` workflows. The seven-session development benchmark below remains unchanged.
+
 ## Benchmark the Westminster sessions
 
 The [study guide](westminster.md) explains the source selection, logger and limits. On a fresh installation, the first command downloads 21 pinned CSV files, approximately 241 MB in total, into the ignored `cases/source-cache` directory. The default behavior without `--download` is offline. Each import needs a new output directory.

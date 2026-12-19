@@ -2,6 +2,17 @@
 
 REVENANT reconstructs activity across Windows hosts from structured event, memory, network, and disk records. It runs locally. The 3D case viewer, investigation workspace, and command line all read the same reconstruction.
 
+## Explore v0.4
+
+REVENANT applies the frozen v0.3 rules to two separate evaluations. The [predeclared protocol](docs/v04-protocol.md) fixes the application tasks, workload settings and rule hashes. The [results and reproduction guide](docs/v04-results.md) covers both.
+
+| Dashboard | What it measures | First result |
+|---|---|---|
+| [Westminster holdout](http://127.0.0.1:8770/?case=s8#workspace?view=Evaluation) | Launch predictions against three independent action intervals in two unused study sessions | 3 matches from 7 predictions, 42.86% precision |
+| [Controlled loopback](http://127.0.0.1:8771/?case=delayed#workspace?view=Evaluation) | Same-second recovery against client timestamps for 80 connections and 64 saves | 139/144 in the same UTC second, 96.53% recovery |
+
+The Westminster result reveals overprediction outside the logged task intervals. The local result measures timing under controlled conditions on one machine. Each dashboard has its own population and evidence.
+
 ## Run the v0.3 independent benchmark
 
 Open the [3D overview](http://127.0.0.1:8769/) or [evaluation workspace](http://127.0.0.1:8769/?case=s2#workspace?view=Evaluation). Use **Switch case** to explore seven Windows 11 sessions. The [Westminster study](docs/westminster.md) supplies full Security and Prefetch exports plus separate, researcher-recorded action intervals. The benchmark freezes all 21 reconstructions before it reads any action diary.
