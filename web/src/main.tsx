@@ -4,11 +4,12 @@ import {AlertCircle, ArrowRight, ChartColumn, ChevronRight, Database, Download, 
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './styles.css'
-import {caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, searchParams, unique, useJSON} from './model'
+import {benchmarkCase, caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, percentage, searchParams, timingCaption, unique, useJSON} from './model'
 import type {CaseData, Page, Selection, View} from './model'
 import {CopyId, Inspector, Status} from './Inspector'
 import {PAGE_SIZE, Timeline} from './Timeline'
 import {CaseOrigin, CaseSwitcher} from './CaseLibrary'
+import {BenchmarkView, Review} from './Benchmark'
 
 const Experience = lazy(() => import('./Experience'))
 const tabs: Record<View,typeof Layers> = {Timeline:ListFilter, Findings:ScanLine, Evidence:Database, Evaluation:ChartColumn}
@@ -89,6 +90,11 @@ function ChannelComparison({check}: {check:NonNullable<CaseData['channel_check']
 function EvaluationView({data}: {data:CaseData}) {
   const result = data.evaluation
   const comparison = data.channel_check && <ChannelComparison check={data.channel_check}/>
+  const session = benchmarkCase(data)
+  if (session && data.benchmark) return <>
+    {comparison}
+    <BenchmarkView report={data.benchmark} session={session} data={data}/>
+  </>
   if (!result && comparison) return <>
     {comparison}
     <section className="panel summary-line">
@@ -97,23 +103,29 @@ function EvaluationView({data}: {data:CaseData}) {
     </section>
   </>
   if (!result) return <section className="panel empty"><ChartColumn/><h3>Not evaluated</h3>Score this run against an answer key to see its results.</section>
-  const percentage = (v:number|null) => v === null ? 'N/A' : Number((v*100).toFixed(2)) + '%'
-  return <>{comparison}<section className="panel evaluation">
+  const interval = result.timing === 'interval'
+  const predicted = result.matched + result.false_positives.length
+  return <>{comparison}<section className={'panel evaluation'+(interval?' benchmark':'')}>
     <div className="panel-head"><h2><FileCheck size={18}/>Evaluation</h2>
       <span className="muted">{result.total} reference actions · {date(result.evaluated_at)} · {clock(result.evaluated_at)} UTC</span>
     </div>
     <div className="stats">
-      <div><span>Matched actions</span><b>{result.matched} / {result.total}</b></div>
-      <div><span>Same second</span><b>{result.same_second}</b></div>
-      <div><span>Same-second recovery</span><b>{percentage(result.recovery)}</b></div>
+      <div><span>{interval?'Interval matches':'Matched actions'}</span><b>{result.matched} / {result.total}</b></div>
+      {interval ? <>
+        <div><span>Recall</span><b>{percentage(result.total ? result.matched/result.total : null)}</b></div>
+        <div><span>F1 score</span><b>{percentage(predicted+result.total ? 2*result.matched/(predicted+result.total) : null)}</b></div>
+      </> : <>
+        <div><span>Same second</span><b>{result.same_second}</b></div>
+        <div><span>Same-second recovery</span><b>{percentage(result.recovery)}</b></div>
+      </>}
       <div><span>Precision</span><b>{percentage(result.precision)}</b></div>
     </div>
     {result.comparisons?.length > 0 && <div className="inset"><h2>Source comparison</h2>
       <div className="table-wrap"><table>
-        <thead><tr><th>Source omitted</th><th>Matched</th><th>Same second</th><th>False positives</th><th>Unresolved</th></tr></thead>
+        <thead><tr><th>Source omitted</th><th>Matched</th>{!interval && <th>Same second</th>}<th>False positives</th><th>Unresolved</th></tr></thead>
         <tbody>
-          <tr><td>Current run</td><td>{result.matched}</td><td>{result.same_second}</td><td>{result.false_positives.length}</td><td>{result.unresolved.length}</td></tr>
-          {result.comparisons.map(c=><tr key={c.omitted}><td>{label(c.omitted)}</td><td>{c.matched}</td><td>{c.same_second}</td><td>{c.false_positives}</td><td>{c.unresolved}</td></tr>)}
+          <tr><td>Current run</td><td>{result.matched}</td>{!interval && <td>{result.same_second}</td>}<td>{result.false_positives.length}</td><td>{result.unresolved.length}</td></tr>
+          {result.comparisons.map(c=><tr key={c.omitted}><td>{label(c.omitted)}</td><td>{c.matched}</td>{!interval && <td>{c.same_second}</td>}<td>{c.false_positives}</td><td>{c.unresolved}</td></tr>)}
         </tbody>
       </table></div>
       {result.comparisons.map(c => <div key={c.omitted} className="comparison">
@@ -124,13 +136,15 @@ function EvaluationView({data}: {data:CaseData}) {
         {!c.lost_actions.length && !c.gained_actions.length && !c.unresolved_claims.length && <span>Same recovered actions, no unresolved claims</span>}
       </div>)}
     </div>}
+    {interval ? <Review result={result} findings={data.findings}/> : <>
     <div className="summary-line"><strong>ATT&amp;CK coverage</strong><span className="mono muted">{percentage(result.technique_coverage)}</span></div>
     {(['missed','false_positives','unresolved','unsupported_techniques'] as const).map(group =>
       <div key={group} className="summary-line"><strong>{label(group)} · {result[group].length}</strong>
         <span className="mono wrap muted">{result[group].join(', ') || 'None'}</span>
       </div>
     )}
-    <div className="inset muted">Matching allows a {result.tolerance_seconds}-second difference. Same-second recovery requires the same UTC calendar second.</div>
+    </>}
+    <div className="inset muted">{timingCaption(result)}</div>
   </section></>
 }
 
@@ -191,7 +205,7 @@ function CaseView({data,route}: {data:CaseData,route:string}) {
           </button>
         })}
       </nav>
-      <CaseSwitcher workspace/>
+      <CaseSwitcher view={view}/>
       <div className="local inline"><LockKeyhole size={14}/>Local · Read only</div>
     </div></header>
     <main className="shell">

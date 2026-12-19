@@ -1,6 +1,31 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {availableLayers, caseLabel, caseLink, caseURL, clock, date, initialFilters, provenanceLink, replayWindow, searchParams} from '../src/model.ts'
+import {availableLayers, benchmarkCase, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, replayWindow, searchParams, timingCaption} from '../src/model.ts'
+
+test('interval labels convey measured windows and never imply an exact time', () => {
+  const caption = timingCaption({timing:'interval',tolerance_seconds:null})
+  assert.match(caption,/inside the recorded action interval/)
+  assert.match(caption,/No extra tolerance/)
+  assert.doesNotMatch(caption,/null|same.second/i)
+  assert.match(timingCaption({tolerance_seconds:2}),/2 whole UTC seconds/)
+})
+
+test('benchmark scope belongs to the selected case and never falls back to a neighbor', () => {
+  const benchmark = {cases:[{case_id:'A',scope:'First'},{case_id:'B',scope:'Second'}]}
+  assert.equal(benchmarkCase({case_id:'B',benchmark}).scope,'Second')
+  assert.equal(benchmarkCase({case_id:'C',benchmark}),undefined)
+  assert.equal(benchmarkCase({case_id:'A'}),undefined)
+  assert.equal(caseLabel({case_id:'A',kind:'lab'}),'Controlled capture')
+  assert.equal(caseLink('session & 2',true,'Evaluation'),'/?case=session+%26+2#workspace?view=Evaluation')
+  assert.equal(caseLink('session & 2',false,'Evaluation'),'/?case=session+%26+2#overview')
+})
+
+test('evaluation distinguishes empty denominators from zero and fractional scores', () => {
+  assert.equal(percentage(null),'N/A')
+  assert.equal(percentage(0),'0%')
+  assert.equal(percentage(2/3),'66.67%')
+  assert.equal(percentage(1),'100%')
+})
 
 test('replay keeps the selected finding visible when jumping across 537 findings', () => {
   assert.deepEqual(replayWindow(5,3),{compact:false,start:0,end:5})

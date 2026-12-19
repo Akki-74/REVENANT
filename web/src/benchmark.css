@@ -1,0 +1,22 @@
+.benchmark { margin-bottom:16px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.benchmark .stats { border-bottom:0 }
+.benchmark .stats b { color:var(--mint) }
+.benchmark small { display:block; margin-top:5px; color:var(--muted); font-size:12px; line-height:1.5 }
+.benchmark .inset,.benchmark .score-review details { border-top:1px solid var(--line) }
+.benchmark .inset > .table-wrap:first-child table { margin-top:0 }
+.benchmark tbody tr:first-child { color:inherit }
+.benchmark tbody th { font-weight:500; color:var(--ink); background:none }
+.benchmark tfoot { color:var(--mint); background:var(--raised) }
+.benchmark summary { padding:14px 0; color:var(--mint); font-weight:550 }
+.benchmark .score-review details { padding-inline:20px }
+.benchmark .score-review details[open] { padding-bottom:16px }
+.benchmark .score-review table { margin-top:0 }
+.benchmark .score-review dd { text-align:left }
+.benchmark .score-ids { display:flex; gap:8px 16px; flex-wrap:wrap; align-items:center }
+.score-method { display:grid; gap:7px; line-height:1.6 }
+.score-method .text-btn { display:inline; padding:0; overflow-wrap:anywhere }
+@media (max-width:570px) {
+  .benchmark .stats { gap:16px; padding:16px }
+  .benchmark .stats b { font-size:22px }
+  .benchmark .score-review details { padding-inline:16px }
+}

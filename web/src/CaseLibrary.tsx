@@ -1,10 +1,10 @@
 import {useRef, useState} from 'react'
 import {ArrowUpRight, Check, ChevronDown, ExternalLink, FolderOpen, Library, Search, X} from 'lucide-react'
 import {caseLabel, caseLink, label, provenanceLink, useJSON} from './model'
-import type {CaseData, Catalog} from './model'
+import type {CaseData, Catalog, View} from './model'
 import './library.css'
 
-export function CaseSwitcher({workspace = false}: {workspace?: boolean}) {
+export function CaseSwitcher({view}: {view?: View}) {
   const {data} = useJSON<Catalog>('/api/cases')
   const dialog = useRef<HTMLDialogElement>(null)
   const [search, setSearch] = useState('')
@@ -30,9 +30,9 @@ export function CaseSwitcher({workspace = false}: {workspace?: boolean}) {
       <div className="library-list">
         {cases.map(c => {
           const selected = c.slug === active
-          return <a key={c.slug} href={caseLink(c.slug,workspace)} aria-current={selected ? 'page' : undefined}
+          return <a key={c.slug} href={caseLink(c.slug,!!view,view)} aria-current={selected ? 'page' : undefined}
             onClick={event=>{if (selected) {event.preventDefault(); dialog.current?.close()}}}>
-            <span className="library-id mono">{c.case_id} · {label(c.kind)}</span>
+            <span className="library-id mono">{c.case_id} · {caseLabel(c)}</span>
             <strong>{c.title}</strong>
             <span className="library-meta">
               {c.event_count.toLocaleString()} {c.event_count === 1 ? 'observation':'observations'}

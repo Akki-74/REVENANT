@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, CirclePause, CirclePlay, Layers, Mouse, Pause, Play, RotateCcw, ScanLine, SkipBack, SkipForward} from 'lucide-react'
 import '@fontsource/barlow-condensed/latin-600.css'
-import {availableLayers,caseLabel,clock,date,label,replayWindow,unique} from './model'
+import {availableLayers,benchmarkCase,caseLabel,clock,date,label,replayWindow,unique} from './model'
 import {CaseSwitcher} from './CaseLibrary'
 import type {CaseData} from './model'
 import {mountRig,sources} from './hardware'
@@ -76,6 +76,7 @@ export default function Experience({data}:{data:CaseData}){
   const focus=mode===1?[layer]:mode===2?cited.map(s=>sources.indexOf(s)):available.length===sources.length?[]:available
   const selected=useRef<HTMLButtonElement>(null)
   const demo=data.case_id==='RV-001'&&(!data.kind||data.kind==='synthetic')
+  const session=benchmarkCase(data)
   const activeNames=available.map(i=>names[i]).join(', ')
   const layerNumber=available.indexOf(layer)
   const modes=['Overview','Evidence layers',total?'Case replay':'Manifest']
@@ -156,11 +157,13 @@ export default function Experience({data}:{data:CaseData}){
             <p className="rv-tagline">{demo?'Reconstruct the incident.':data.title}</p>
             <p>{total?'Trace':'Explore'} {data.event_count.toLocaleString()} {data.event_count===1?'observation':'observations'} {available.length?'from '+activeNames:''} across {hosts.length} {hosts.length===1?'host':'hosts'}. {demo?
               'Did the document reach the file server? Follow the records from the first process to the final write.':
+              session?'Compare the reconstruction with '+session.metrics.total.toLocaleString()+' independently labeled actions.':
               total?'Review the evidence behind each finding.':'Browse the recorded activity and check its source and limitations.'}</p>
             <div className="rv-actions">
               {total>0?<button className="rv-solid" onClick={toggle}><Play size={15} fill="currentColor"/>Replay case</button>:
                 <a className="rv-solid" href={endpoint('Timeline')}>Inspect records<ArrowUpRight size={16}/></a>}
-              {!!available.length && <button className="rv-text" onClick={()=>pick(available[0])}>
+              {session?<a className="rv-text" href={endpoint('Evaluation')}>View evaluation<ArrowRight size={17}/></a>:
+              !!available.length && <button className="rv-text" onClick={()=>pick(available[0])}>
                 {available.length===1?'Explore '+activeNames:'Explore layers'}<ArrowRight size={17}/>
               </button>}
             </div>

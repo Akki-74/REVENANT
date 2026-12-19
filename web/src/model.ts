@@ -49,17 +49,21 @@ export interface Evidence {
 interface Comparison {
   omitted: string
   matched: number
-  same_second: number
+  same_second: number | null
   unresolved: number
   false_positives: number
   lost_actions: string[]
   gained_actions: string[]
   unresolved_claims: string[]
 }
-interface Evaluation {
+interface Timing {
+  timing?: string
+  tolerance_seconds: number | null
+}
+interface Evaluation extends Timing {
   total: number
   matched: number
-  same_second: number
+  same_second: number | null
   precision: number | null
   recovery: number | null
   missed: string[]
@@ -68,10 +72,39 @@ interface Evaluation {
   technique_coverage: number | null
   unsupported_techniques: string[]
   evaluated_at: string
-  tolerance_seconds: number
   comparisons: Comparison[]
+  truth_sha256: string
+  matches: {action_id:string, finding_id:string, delta_seconds:number|null, start_utc?:string, end_utc?:string}[]
 }
-type CaseKind = 'synthetic' | 'public' | 'local'
+export interface Metrics {
+  total: number
+  predicted: number
+  matched: number
+  same_second: number | null
+  false_positives: number
+  missed: number
+  unresolved: number
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  recovery: number | null
+}
+export interface BenchmarkCase {
+  case_id: string
+  session_id: string
+  label_source: string
+  scope: string
+  sources: string[]
+  metrics: Metrics
+  ablations: {omitted:string, metrics:Metrics}[]
+}
+export interface Benchmark extends Timing {
+  case_count: number
+  overall: Metrics
+  cases: BenchmarkCase[]
+  ablations: {omitted:string, case_count:number, baseline:Metrics, metrics:Metrics}[]
+}
+type CaseKind = 'synthetic' | 'public' | 'local' | 'lab'
 export interface Catalog {
   active: string
   cases: {
@@ -86,6 +119,7 @@ export interface Catalog {
 }
 export interface CaseData {
   kind?: CaseKind
+  benchmark?: Benchmark | null
   channel_check?: {
     primary:string
     reference:string
@@ -128,8 +162,9 @@ export function caseURL(path: string, search = location.search) {
   return endpoint + '?' + params
 }
 
-export function caseLink(slug: string, workspace: boolean) {
-  return '/?' + new URLSearchParams({case:slug}) + (workspace ? '#workspace' : '#overview')
+export function caseLink(slug: string, workspace: boolean, view?: View) {
+  const hash = workspace ? (view === 'Evaluation' ? '#workspace?view=Evaluation' : '#workspace') : '#overview'
+  return '/?' + new URLSearchParams({case:slug}) + hash
 }
 
 export function availableLayers(evidence: Evidence[], sources: string[]) {
@@ -144,10 +179,24 @@ export function replayWindow(total:number, index:number) {
   return {compact, start, end:compact ? start + 5 : total}
 }
 
-export function caseLabel(data: CaseData) {
+export function caseLabel(data: Pick<CaseData,'kind'|'case_id'>) {
+  if (data.kind === 'lab') return 'Controlled capture'
   if (data.kind === 'public') return 'Public dataset'
   if (data.kind === 'synthetic' || (!data.kind && data.case_id === 'RV-001')) return 'Synthetic case'
   return 'Local case'
+}
+
+export function benchmarkCase(data: Pick<CaseData,'case_id'|'benchmark'>) {
+  return data.benchmark?.cases.find(entry=>entry.case_id === data.case_id)
+}
+
+export function percentage(value:number|null) {
+  return value === null ? 'N/A' : Number((value*100).toFixed(2)) + '%'
+}
+
+export function timingCaption({timing,tolerance_seconds}:Timing) {
+  if (timing === 'interval') return 'A finding must fall inside the recorded action interval. No extra tolerance is applied. The labels do not establish the exact action time.'
+  return 'Matches allow a difference of up to '+tolerance_seconds+' whole UTC seconds. Same-second recovery requires the same UTC calendar second.'
 }
 
 export function provenanceLink(value:string) {
