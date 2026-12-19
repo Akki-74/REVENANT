@@ -1,0 +1,45 @@
+{
+  "active": "s8",
+  "benchmark_sha256": "f2dfc59f19cd19251f51c22d368e1cd9be98168c70e03d9c7a813c8540fa8e86",
+  "cases": [
+    "s8",
+    "s9"
+  ],
+  "overall": {
+    "f1": 0.6,
+    "false_positives": 4,
+    "matched": 3,
+    "missed": 0,
+    "precision": 0.42857142857142855,
+    "predicted": 7,
+    "recall": 1.0,
+    "recovery": null,
+    "same_second": null,
+    "total": 3,
+    "unresolved": 15
+  },
+  "protocol_sha256": "3db2016e2446295e2c14e260d26f41018d9980f07035d2a481ae22ad39f33647",
+  "study": "westminster-holdout-v1",
+  "summaries": {
+    "s8": {
+      "events": 15,
+      "findings": 7,
+      "findings_sha256": "cbb0260d5cbd7aab915a80f73190187aa55e00fac26281893387997327d76130",
+      "labels_sha256": "bb9b79730f239fef5f4b453d3dbc1c4f7c863a62c2e0b79d64bfa52c011b124c",
+      "logger_sha256": "247c2b77d4d12d1e8a421b7bbb7f027bd1f04f8f53119501760bfd33d6412c8a",
+      "timeline_sha256": "e94ebafe949bc7e41ff78f1c624983019cf68a4251afa215e62effb5057cafcc",
+      "without_disk_sha256": "71e60709ecb12e8e2f7a49a141f3590ee16a3c355681d0297f6a1d920964ebd1",
+      "without_windows_sha256": "67bebf202e191b3a5cdad27707575f5a9b836784e35bc12b56dd87e9530944a7"
+    },
+    "s9": {
+      "events": 126,
+      "findings": 15,
+      "findings_sha256": "9137a0bf9582af843b4f60a1fe422fc0fcbc86aed3bb816ed82e7691ee917177",
+      "labels_sha256": "ce80656dfdce780c90d7bc77bd8bc4fc27958b9d95c39ac8168e095aba1fe02d",
+      "logger_sha256": "4480d7a3b21d3c35e3faa33d97b65179e42233e3ca7e0ebd2906f3097ce9aa8f",
+      "timeline_sha256": "3ce2c8e73ad67f64e13daeec9feb30ffd805e646f8625cc09b1179d13eb67177",
+      "without_disk_sha256": "3dfd78bf3a33e81c73e6a9b83aad7c823ea1482c75505f186240018942bf3f5d",
+      "without_windows_sha256": "44fdb1a289900c639127044ea10d7d25e4bd2049b7711d1966eb3beb04ad7c7c"
+    }
+  }
+}

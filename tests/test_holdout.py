@@ -4,10 +4,11 @@ import csv
 from hashlib import sha256
 from io import StringIO
 import json
+from pathlib import Path
 
 import pytest
 
-from revenant import datasets, study
+from revenant import datasets, protocol, study
 from revenant.api import create_app
 from revenant.datasets import westminster
 from revenant.pipeline import read, verify
@@ -153,3 +154,28 @@ def test_holdout_freezes_all_variants_before_diaries_and_preserves_split(tmp_pat
         (out / "catalog.json").write_text(json.dumps({**catalog, **change}), encoding="utf-8")
         with pytest.raises(ValueError):
             create_app(library=out)
+
+
+def test_refuse_scoring_drift_before_collection(tmp_path, monkeypatch):
+    monkeypatch.setitem(protocol.PLAN["sha256"], "scoring", "0" * 64)
+    with pytest.raises(ValueError, match="drift"):
+        study.build(tmp_path / "out", tmp_path / "empty", holdout=True)
+    assert not (tmp_path / "out").exists()
+
+
+def test_replay_fixed_holdout_from_cache(tmp_path):
+    project = Path(__file__).resolve().parents[1]
+    cache = project / "cases" / "source-cache"
+    if not all((cache / item["sha256"]).is_file() for group in westminster.HOLDOUT_PINS.values()
+               for item in group.values()):
+        pytest.skip("Optional holdout data unavailable")
+    out = tmp_path / "holdout"
+    report = study.build(out, cache, holdout=True)
+    catalog = read(out / "catalog.json")
+    for slug, row in catalog["summaries"].items():
+        row.pop("evaluation_sha256")
+        for family in ("disk", "windows"):
+            other = verify(out / slug / ("without-" + family))
+            row["without_" + family + "_sha256"] = other["outputs"]["findings.json"]
+    assert {**catalog, "overall": report["overall"]} == read(project / "validation/holdout/expected.json")
+    create_app(library=out)
