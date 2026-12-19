@@ -1,0 +1,43 @@
+{
+  "baseline": "5588e3b",
+  "sha256": {
+    "correlation": "655e1db20887a35436398ae1944e63e64e67dfdec41a8cb1c4c853d101bb6786",
+    "launches": "cc2b8360fb632b131f1a836c2f7551b7ca8663061e53c508988e8e341bbf53af",
+    "scoring": "e98414a6943fcf1d23f3e3989a8e9c0debf68ca0e5b97e429f9d0b4ec474d946"
+  },
+  "westminster": {
+    "s8": {
+      "A01": "cmd.exe",
+      "A05": "powershell.exe"
+    },
+    "s9": {
+      "A01": "chrome.exe"
+    }
+  },
+  "lab": {
+    "steady": {
+      "seed": 4081,
+      "size": 4096,
+      "gap_ms": 85,
+      "ack_ms": 0
+    },
+    "burst": {
+      "seed": 4082,
+      "size": 512,
+      "gap_ms": 4,
+      "ack_ms": 0
+    },
+    "bulk": {
+      "seed": 4083,
+      "size": 65536,
+      "gap_ms": 16,
+      "ack_ms": 0
+    },
+    "delayed": {
+      "seed": 4084,
+      "size": 4096,
+      "gap_ms": 24,
+      "ack_ms": 250
+    }
+  }
+}
