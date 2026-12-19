@@ -102,6 +102,7 @@ export interface Benchmark extends Timing {
   case_count: number
   study_note?: string
   controls?: {total:number, false_saves:number, unresolved:number}
+  by_action?: Record<string,{total:number, matched:number, same_second:number}>
   overall: Metrics
   cases: BenchmarkCase[]
   ablations: {omitted:string, case_count:number, baseline:Metrics, metrics:Metrics}[]
@@ -210,6 +211,16 @@ export function secondDifference(delta:number|null) {
   if (delta === null) return 'N/A'
   if (delta === 0) return 'Same UTC second'
   return (delta>0?'+':'')+delta+' s'
+}
+
+// JS Date drops submillisecond digits. Keep the remaining three digits from the
+// normalized UTC values so a tiny offset across midnight is still visible.
+export function elapsedMs(finding?:string|null, reference?:string) {
+  if(!finding || !reference) return 'N/A'
+  const fraction = (text:string) => Number((text.match(/\.(\d+)/)?.[1] || '').padEnd(6,'0').slice(3,6))
+  const us = (Date.parse(finding)-Date.parse(reference))*1000 + fraction(finding)-fraction(reference)
+  if(!Number.isSafeInteger(us)) return 'N/A'
+  return (us>0?'+':'')+(us/1000).toFixed(3)+' ms'
 }
 
 export function referenceTimestamp(value?:string) {

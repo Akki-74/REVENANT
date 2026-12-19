@@ -1,5 +1,5 @@
 import {ArrowRight, ChartColumn, Download, FileCheck, Layers} from 'lucide-react'
-import {caseLink, caseURL, clock, date, label, percentage, provenanceLink, referenceTimestamp, secondDifference, timingCaption, useJSON} from './model'
+import {caseLink, caseURL, clock, date, elapsedMs, label, percentage, provenanceLink, referenceTimestamp, secondDifference, timingCaption, useJSON} from './model'
 import type {Benchmark, BenchmarkCase, CaseData, Catalog, Metrics} from './model'
 import './benchmark.css'
 
@@ -32,7 +32,20 @@ function FindingLink({id}:{id:string}) {
 export function Review({result,findings}:{result:NonNullable<CaseData['evaluation']>, findings:CaseData['findings']}) {
   const interval = result.timing === 'interval'
   const observed = new Map(findings.map(f=>[f.finding_id,f]))
+  const boundaries = result.matches.filter(m=>m.reference_utc && m.delta_seconds!==null && m.delta_seconds!==0)
   return <div className="score-review">
+    {!interval && boundaries.length>0 && <details>
+      <summary>Crossed a UTC second boundary · {boundaries.length}</summary>
+      <p className="muted">The signed offset subtracts the client timestamp from the finding time. Scoring compares the UTC seconds containing those times.</p>
+      {boundaries.map(m=>{
+        const finding = observed.get(m.finding_id)
+        return <div className="score-offset" key={m.action_id}>
+          <div>{m.action_id} · {finding && label(finding.action)}<br/><FindingLink id={m.finding_id}/></div>
+          <div className="mono"><div>{finding?.utc}</div><div className="muted">{m.reference_utc}</div></div>
+          <div className="mono">{elapsedMs(finding?.utc,m.reference_utc)}<small>{secondDifference(m.delta_seconds)} scored</small></div>
+        </div>
+      })}
+    </details>}
     {result.matches.length > 0 && <details>
       <summary>Inspect {result.matches.length} matched {result.matches.length===1?'action':'actions'}</summary>
       <div className="table-wrap"><table>
@@ -76,6 +89,13 @@ function Collection({report,session}:{report:Benchmark,session:BenchmarkCase}) {
     </div>
     <Rates metrics={report.overall}/>
     <p className="summary-line muted">Rates use pooled counts from this benchmark only. {report.study_note}</p>
+    {report.by_action && <div className="score-rates">
+      {Object.entries(report.by_action).map(([name,row])=><div key={name}>
+        <div className="score-caption"><strong>{label(name)}</strong><span>{percentage(row.total ? row.same_second/row.total : null)}</span></div>
+        <progress aria-label={label(name)+' same-second recovery'} value={row.same_second} max={row.total || 1}/>
+        <small>{row.same_second} of {row.total} labels in the same UTC second · {row.matched} matched</small>
+      </div>)}
+    </div>}
     {report.controls && <div className="score-controls">
       <div><h2>Negative controls</h2>
         <small>All sessions · {report.controls.total} requests where no file save was expected</small></div>

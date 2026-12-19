@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {elapsedMs} from '../src/model.ts'
 import {availableLayers, benchmarkCase, captureLocation, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, referenceTimestamp, replayWindow, searchParams, secondDifference, timingCaption} from '../src/model.ts'
+
+test('elapsed time retains microseconds even across UTC second and date boundaries', () => {
+  assert.equal(elapsedMs('2026-04-01T23:59:59.999999Z','2026-04-02T00:00:00.000001Z'),'-0.002 ms')
+  assert.equal(elapsedMs('2026-04-02T00:00:00.250Z','2026-04-02T02:00:00.000400+02:00'),'+249.600 ms')
+  assert.equal(elapsedMs(null,'2026-04-02T00:00:00Z'),'N/A')
+})
 
 test('loopback aliases identify endpoints on one machine only for lab captures', () => {
   assert.equal(captureLocation('lab',['CLIENT','SERVER']),'2 endpoints on one machine')
