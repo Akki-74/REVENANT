@@ -12,7 +12,7 @@ from ..store import query
 
 
 DATASETS = ("windows", "disk", "network", "memory")
-MAX_BYTES = 32 * 1024 * 1024
+MAX_BYTES = 40 * 1024 * 1024  # Largest pinned Westminster Security export is 37.5 MB.
 
 
 def acquire(reference: dict, cache: Path, download: bool) -> bytes:

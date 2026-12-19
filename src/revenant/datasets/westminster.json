@@ -1,0 +1,100 @@
+{
+  "s2": {
+    "security": {
+      "path": "scenarios/scenario_2/artefacts/analysis/20260825213205_EvtxECmd_Output.csv",
+      "sha256": "db0ece1f9ac0acb649cdab91b215c7b023635297293fb43b635e3934732a5c32"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_2/artefacts/analysis/scenario_2_prefetch_Timeline.csv",
+      "sha256": "69b0d433a767b71b3751b810ae504a6424f3a717d9b2ee002518e389b8ac0a1f"
+    },
+    "logger": {
+      "path": "scenarios/scenario_2/evaluation/ground_truth.csv",
+      "sha256": "3e6aa10668a90d2451104668306ec32ecb6bf4321b04f85fa4ad07d22e339c16"
+    }
+  },
+  "s4-r1": {
+    "security": {
+      "path": "scenarios/scenario_4/run_1/artefacts/analysis/20260824214719_EvtxECmd_Output.csv",
+      "sha256": "ec8ea87190b77ba8c0464cef4c6bf9e5c75d89b26777558f6b7c9afa6d554b2d"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_4/run_1/artefacts/analysis/scenario_4_run1_prefetch_Timeline.csv",
+      "sha256": "9fd4f457c57b7a8ca6c50d6c8d260c73182e08337d282df15d6c1219739f9b59"
+    },
+    "logger": {
+      "path": "scenarios/scenario_4/run_1/evaluation/ground_truth.csv",
+      "sha256": "f06c5378a338f15e12f19ddc34ac2843aaeaaf36fa44626fa3e50796203fe31d"
+    }
+  },
+  "s4-r2": {
+    "security": {
+      "path": "scenarios/scenario_4/run_2/artefacts/analysis/20260824221204_EvtxECmd_Output.csv",
+      "sha256": "00366a58530988488e2c927d13b32b30a376e145d096574f3b9130a59a7acd2b"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_4/run_2/artefacts/analysis/scenario_4_run2_prefetch_Timeline.csv",
+      "sha256": "838856a55f6a708855df4c5492714b39b8faf0909d21132756312b2d35be33e6"
+    },
+    "logger": {
+      "path": "scenarios/scenario_4/run_2/evaluation/ground_truth.csv",
+      "sha256": "c2d434c66c9e4c18fea2137dd28fd266eeec993b0b5612b79331557b62d21c2a"
+    }
+  },
+  "s4-r3": {
+    "security": {
+      "path": "scenarios/scenario_4/run_3/artefacts/analysis/20260824221421_EvtxECmd_Output.csv",
+      "sha256": "a53fbb92f735d6b88901d552a54816a3335bdc0dff38665dd90c482af4fe75bd"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_4/run_3/artefacts/analysis/scenario_4_run3_prefetch_Timeline.csv",
+      "sha256": "cae2e97100f67092b44820417e09049aabaf6e58c47cc0f69a34af3d0f3eab8d"
+    },
+    "logger": {
+      "path": "scenarios/scenario_4/run_3/evaluation/ground_truth.csv",
+      "sha256": "e32eb5e6e3d11609a6d86c589d04278f01e1293cfc0ad561495ad3704813129d"
+    }
+  },
+  "s7-r1": {
+    "security": {
+      "path": "scenarios/scenario_7/run_1/artefacts/analysis/20260825211529_EvtxECmd_Output.csv",
+      "sha256": "d028cf2450b9ad54d4f79fec1f781d6dfa7d43f6f2839e69ae65ebbda661bb07"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_7/run_1/artefacts/analysis/scenario_7_run1_prefetch_Timeline.csv",
+      "sha256": "b7a1e9ab8f66bb312d48c713b1e651ae55e033f7da78a4c43cac3927948e9900"
+    },
+    "logger": {
+      "path": "scenarios/scenario_7/run_1/evaluation/ground_truth.csv",
+      "sha256": "a8bcfe20d85dbbc37e41b10b18e3f2b6ae2fc523d7768d85408179eeec1a1aff"
+    }
+  },
+  "s7-r2": {
+    "security": {
+      "path": "scenarios/scenario_7/run_2/artefacts/analysis/20260825211751_EvtxECmd_Output.csv",
+      "sha256": "0e809d2844a1c935aeff2e852c7f4878c737ca1905a45630635007da177cab25"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_7/run_2/artefacts/analysis/scenario_7_run2_prefetch_Timeline.csv",
+      "sha256": "0a9ba72959ae23f46dde7bfc3440a3fcbe44c83689e39b8bc7ce4ff80801b23f"
+    },
+    "logger": {
+      "path": "scenarios/scenario_7/run_2/evaluation/ground_truth.csv",
+      "sha256": "d2713ba66df251e8c43a90cd3056e847970e7f7f90811a18d6ad859428e5d3e6"
+    }
+  },
+  "s7-r3": {
+    "security": {
+      "path": "scenarios/scenario_7/run_3/artefacts/analysis/20260825211954_EvtxECmd_Output.csv",
+      "sha256": "5dad795efdbe127392ec7e1193c14b75f82a060200efb7aaa3deda340e5ec1d1"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_7/run_3/artefacts/analysis/scenario_7_run3_prefetch_Timeline.csv",
+      "sha256": "2a3b7373537606525fb71dd4e093cdfda21c8ad37e50f64098a4639d2cb959d2"
+    },
+    "logger": {
+      "path": "scenarios/scenario_7/run_3/evaluation/ground_truth.csv",
+      "sha256": "0f94dc60d6991124f307060ae1632edbacde8cfa89cb23e66a7f33062edb3bf6"
+    }
+  }
+}
