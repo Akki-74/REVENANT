@@ -194,3 +194,84 @@ def test_latest_rejects_modified_evaluation(tmp_path):
     evaluation.write_bytes(b"{}")
     with pytest.raises(ValueError, match="Evaluation"):
         latest(run, meta)
+
+
+INTERVAL_HEADER = HEADER.rstrip() + ",end_utc\n"
+INTERVAL_ROW = ROW.rstrip() + ",2026-11-12T09:12:49.500000Z\n"
+
+
+def test_interval_header_defines_mode_including_empty_key():
+    result = evaluate([], parse_truth(INTERVAL_HEADER.encode()))
+    assert result["timing"] == "interval" and result["total"] == 0
+    assert result["same_second"] is result["recovery"] is result["tolerance_seconds"] is None
+    assert "timing" not in evaluate([], parse_truth(HEADER.encode()))
+
+
+@pytest.mark.parametrize("end", [
+    "", "2026-11-12T09:12:49", "2026-11-12T09:12Z", "2026-11-12T09:12:48.1234567Z",
+    "2026-11-12T09:12:47.999999Z", "2026-11-12T10:12:47+01:00",
+])
+def test_interval_end_required_with_valid_chronology_and_precision(end):
+    with pytest.raises(ValueError):
+        parse_truth((INTERVAL_HEADER + ROW.rstrip() + "," + end + "\n").encode())
+
+
+@pytest.mark.parametrize("when,matched", [
+    ("09:12:48.099999", 0), ("09:12:48.100000", 1), ("09:12:48.900000", 1),
+    ("09:12:49.500000", 1), ("09:12:49.500001", 0),
+])
+def test_interval_matching_is_inclusive_without_tolerance(when, matched):
+    truth = [reference(utc="2026-11-12T10:12:48.100000+01:00", end_utc="2026-11-12T09:12:49.500000Z")]
+    result = evaluate([prediction(utc="2026-11-12T" + when + "Z")], truth)
+    assert result["matched"] == matched
+    assert result["timing"] == "interval"
+    assert result["same_second"] is result["recovery"] is result["tolerance_seconds"] is None
+    if matched:
+        assert result["matches"] == [{
+            "action_id": "A1", "finding_id": "F1", "delta_seconds": None,
+            "start_utc": "2026-11-12T09:12:48.100000Z", "end_utc": "2026-11-12T09:12:49.500000Z",
+        }]
+    else:
+        assert result["missed"] == ["A1"] and result["false_positives"] == ["F1"]
+
+
+def test_inclusive_overlap_rejected_only_within_identity():
+    touching = "A2,file_save,WS01,FS01,forecast.xlsx,2026-11-12T10:12:49.500000+01:00,2026-11-12T09:12:50Z\n"
+    with pytest.raises(ValueError, match="Overlapping"):
+        parse_truth((INTERVAL_HEADER + touching + INTERVAL_ROW).encode())
+    distinct = parse_truth((INTERVAL_HEADER + touching.replace("WS01", "WS02") + INTERVAL_ROW).encode())
+    assert len(distinct) == 2
+    with pytest.raises(ValueError, match="Interval bounds"):
+        evaluate([], [reference("A0"), *distinct])
+
+
+def test_disjoint_intervals_match_once_earliest_then_by_id():
+    truth = [
+        reference("A1", end_utc="2026-11-12T09:12:49.500000Z"),
+        reference("A2", utc="2026-11-12T09:12:49.500001Z", end_utc="2026-11-12T09:12:49.500001Z"),
+    ]
+    rows = [prediction("F3"), prediction("F2"), prediction("F1", utc="2026-11-12T09:12:49Z"),
+            prediction("F4", utc="2026-11-12T09:12:49.500001Z"),
+            prediction("F5", assessment="unresolved"), prediction("F6", precision="minute"),
+            prediction("F7", host="OTHER"), prediction("F8", utc=None)]
+    result = evaluate(rows, truth)
+    assert result == evaluate(rows[::-1], truth[::-1])
+    assert [m["finding_id"] for m in result["matches"]] == ["F2", "F4"]
+    assert result["ties"] == [{"action_id": "A1", "finding_ids": ["F2", "F3", "F1"]}]
+    assert result["unresolved"] == ["F5"]
+    assert result["false_positives"] == ["F1", "F3", "F6", "F7", "F8"]
+    assert result["precision"] == pytest.approx(2 / 7)
+
+
+def test_interval_score_persisted_and_ablated_without_exact_times(tmp_path):
+    run, reduced = tmp_path / "full", tmp_path / "reduced"
+    meta = reconstruct(CASE, run)
+    reconstruct(CASE, reduced, omit=["disk"])
+    key = tmp_path / "windows.csv"
+    key.write_text(INTERVAL_HEADER + INTERVAL_ROW.replace("forecast", "Forecast"), encoding="utf-8")
+    result = score(run, key, [reduced])
+    assert result == latest(run, meta)
+    assert result["timing"] == "interval" and result["matched"] == 1
+    assert result["same_second"] is result["recovery"] is result["tolerance_seconds"] is None
+    [comparison] = result["comparisons"]
+    assert comparison["same_second"] is None and comparison["lost_actions"] == ["A1"]

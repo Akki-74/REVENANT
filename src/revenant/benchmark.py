@@ -3,13 +3,14 @@
 from collections import defaultdict
 
 from .intake import SOURCES
-from .scoring import TOLERANCE
+from .scoring import TOLERANCE, interval_bounds
 
 
 def _metrics(total, matched, same_second, false_positives, unresolved):
-    counts = (total, matched, same_second, false_positives, unresolved)
+    counts = (total, matched, false_positives, unresolved)
     if (any(type(n) is not int or n < 0 for n in counts)
-            or not total or not same_second <= matched <= total):
+            or not total or matched > total
+            or (same_second is not None and (type(same_second) is not int or not 0 <= same_second <= matched))):
         raise ValueError("Expected a nonempty answer key and consistent action counts")
     predicted = matched + false_positives
     return {
@@ -18,30 +19,40 @@ def _metrics(total, matched, same_second, false_positives, unresolved):
         "missed": total - matched, "unresolved": unresolved,
         "precision": matched / predicted if predicted else None,
         "recall": matched / total, "f1": 2 * matched / (predicted + total),
-        "recovery": same_second / total,
+        "recovery": same_second / total if same_second is not None else None,
     }
 
 
 def _pool(rows):
     # Recompute each ratio from pooled populations, never from per-session rates.
-    keys = ("total", "matched", "same_second", "false_positives", "unresolved")
-    return _metrics(*(sum(row[k] for row in rows) for k in keys))
+    keys = ("total", "matched", "false_positives", "unresolved")
+    pooled = {k: sum(row[k] for row in rows) for k in keys}
+    exact = None if rows[0]["same_second"] is None else sum(row["same_second"] for row in rows)
+    return _metrics(**pooled, same_second=exact)
 
 
 def _baseline(meta, result):
+    interval = result.get("timing") == "interval"
     if (result["run_id"] != meta["run_id"]
             or result["manifest_sha256"] != meta["manifest_sha256"]
-            or result["tolerance_seconds"] != TOLERANCE):
+            or result["tolerance_seconds"] != (None if interval else TOLERANCE)
+            or (result["same_second"] is None) != interval):
         raise ValueError("Evaluation does not match the frozen run or scoring rules")
     metrics = _metrics(result["total"], result["matched"], result["same_second"],
                        len(result["false_positives"]), len(result["unresolved"]))
     matches = result["matches"]
+    if interval:
+        if result["recovery"] is not None or any(m["delta_seconds"] is not None for m in matches):
+            raise ValueError("Interval labels cannot establish exact seconds")
+        for match in matches:
+            interval_bounds(match["start_utc"], match["end_utc"])
+    elif (sum(m["delta_seconds"] == 0 for m in matches) != metrics["same_second"]
+          or any(abs(m["delta_seconds"]) > TOLERANCE for m in matches)):
+        raise ValueError("Inconsistent point timing counts")
     actions = [m["action_id"] for m in matches] + result["missed"]
     findings = ([m["finding_id"] for m in matches]
                 + result["false_positives"] + result["unresolved"])
     if (len(matches) != metrics["matched"]
-            or sum(m["delta_seconds"] == 0 for m in matches) != metrics["same_second"]
-            or any(abs(m["delta_seconds"]) > TOLERANCE for m in matches)
             or len(set(actions)) != len(actions) or len(actions) != metrics["total"]
             or len(set(findings)) != len(findings) or len(findings) != meta["finding_count"]):
         raise ValueError("Evaluation does not account for actions and findings one-to-one")
@@ -89,6 +100,8 @@ def _case(entry, seen):
     ablations = []
     for row in sorted(comparisons, key=lambda c: c["omitted"]):
         reserve("run_id", row["run_id"])
+        if (row["same_second"] is None) != (metrics["same_second"] is None):
+            raise ValueError("Inconsistent ablation timing")
         values = _metrics(metrics["total"], row["matched"], row["same_second"],
                           row["false_positives"], row["unresolved"])
         ablations.append({"omitted": row["omitted"], "metrics": values})
@@ -107,8 +120,13 @@ def aggregate(cases) -> dict:
     protocol. Digest checks detect exact reuse but cannot prove independence.
     """
     seen, rows, rules = defaultdict(set), [], None
+    timing = None
     try:
         for entry in cases:
+            mode = entry["result"].get("timing", "point")
+            if mode not in ("point", "interval") or (timing is not None and mode != timing):
+                raise ValueError("Incompatible label timing across sessions")
+            timing = mode
             row = _case(entry, seen)
             meta = entry["meta"]
             config = {k: v for k, v in meta["config"].items() if k != "clock_offsets_ms"}
@@ -133,6 +151,7 @@ def aggregate(cases) -> dict:
          "baseline": _pool([a for a, _ in pairs]), "metrics": _pool([b for _, b in pairs])}
         for source, pairs in sorted(groups.items())
     ]
-    return {"case_count": len(rows), "tolerance_seconds": TOLERANCE,
+    return {"case_count": len(rows), "tolerance_seconds": None if timing == "interval" else TOLERANCE,
+            **({"timing": timing} if timing == "interval" else {}),
             "overall": _pool([row["metrics"] for row in rows]),
             "cases": rows, "ablations": ablations}
