@@ -8,8 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
 from .datasets import DATASETS
-from .datasets.westminster import SESSIONS
-from .study import ID as STUDY_ID, verified_report
+from .datasets.westminster import HOLDOUT, SESSIONS
+from .study import HOLDOUT_ID, ID as STUDY_ID, verified_report
 from .pipeline import channel_check, read, verify
 from .scoring import latest
 from .store import csv_text, query
@@ -50,8 +50,9 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
         config = read(library / "catalog.json")
         active = config["active"]
         names = config["cases"]
-        is_study = config.get("study") == STUDY_ID
-        allowed = SESSIONS if is_study else DATASETS
+        study_id = config.get("study")
+        is_study = study_id in (STUDY_ID, HOLDOUT_ID)
+        allowed = {STUDY_ID: SESSIONS, HOLDOUT_ID: HOLDOUT, None: DATASETS}.get(study_id, ())
         if (not isinstance(names, list) or any(s not in allowed for s in names)
                 or active not in names or len(set(names)) != len(names)):
             raise ValueError("Invalid public case catalog")

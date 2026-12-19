@@ -1,0 +1,30 @@
+{
+  "s8": {
+    "security": {
+      "path": "scenarios/scenario_8/artefacts/analysis/20260825213304_EvtxECmd_Output.csv",
+      "sha256": "7e482ec7c7bbe1612138573171f70236576e4a502a5415cfd0f7377c23c1ee24"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_8/artefacts/analysis/scenario_8_prefetch_Timeline.csv",
+      "sha256": "6bb92b56d76057cc2ba6977d0c7bc55e6f7b3461f1f155ca8f5db4a723a9876a"
+    },
+    "logger": {
+      "path": "scenarios/scenario_8/evaluation/ground_truth.csv",
+      "sha256": "247c2b77d4d12d1e8a421b7bbb7f027bd1f04f8f53119501760bfd33d6412c8a"
+    }
+  },
+  "s9": {
+    "security": {
+      "path": "scenarios/scenario_9/artefacts/analysis/20260825213320_EvtxECmd_Output.csv",
+      "sha256": "039626c7bbe2bfea22bd790b2a6cfa5af7c606edf6c9727f7e27d0217608bf23"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_9/artefacts/analysis/scenario_9_prefetch_Timeline.csv",
+      "sha256": "609f7a7bd2bb0e6fee9c49ff15496c6ac53a38f4cd0feddc0cdecf816c5e675c"
+    },
+    "logger": {
+      "path": "scenarios/scenario_9/evaluation/ground_truth.csv",
+      "sha256": "4480d7a3b21d3c35e3faa33d97b65179e42233e3ca7e0ebd2906f3097ce9aa8f"
+    }
+  }
+}

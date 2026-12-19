@@ -3,13 +3,37 @@
 from pathlib import Path
 import tempfile
 
+from . import protocol
 from .benchmark import aggregate
 from .datasets import westminster as study
 from .pipeline import canonical, digest, fingerprint, read, reconstruct, verify, write
 from .scoring import latest, score
 
 ID = "westminster-launches-v1"
+HOLDOUT_ID = "westminster-holdout-v1"
 FAMILIES = ("disk", "windows")
+
+
+def _check_holdout():
+    protocol.verify()
+    if set(study.HOLDOUT_PINS) != set(study.HOLDOUT):
+        raise ValueError("Missing holdout session")
+    for field in ("sha256", "path"):
+        seen = {item[field] for group in study.PINS.values() for item in group.values()}
+        for group in study.HOLDOUT_PINS.values():
+            for item in group.values():
+                if item[field] in seen:
+                    raise ValueError("Overlapping study sources")
+                seen.add(item[field])
+
+
+def _aggregate(entries, holdout):
+    report = aggregate(entries)
+    if holdout:
+        report.update(protocol_sha256=protocol.SHA256,
+                      study_note="Two previously unused sessions from the same Windows study. "
+                                 "Three launch intervals share the VM clock. Exact seconds are unknown.")
+    return report
 
 
 def _variants(folder):
@@ -56,15 +80,23 @@ def _report(report):
     lines.append(row("All sources", report["overall"]))
     lines.extend(row("Without " + r["omitted"], r["metrics"]) for r in report["ablations"])
     lines += ["", "Rates use pooled counts. Unresolved claims remain outside the prediction denominator. "
-              "The same guest clock and baseline VM are shared. This is a development benchmark.", "",
+              + report.get("study_note", "The same guest clock and baseline VM are shared. "
+                           "This is a development benchmark."), "",
               "Study by [Abbas (2026), University of Westminster]"
               f"(https://github.com/dx7er/msc-diss-7csef001w/tree/{study.REVISION}).", ""]
     return "\n".join(lines)
 
 
-def build(out: Path, cache: Path, sessions=study.SESSIONS, download=False):
+def build(out: Path, cache: Path, sessions=None, download=False, *, holdout=False):
+    if holdout:
+        if sessions is not None and tuple(sessions) != study.HOLDOUT:
+            raise ValueError("The holdout must include both fixed sessions in protocol order")
+        _check_holdout()
+    population = study.HOLDOUT if holdout else study.SESSIONS
+    if sessions is None:
+        sessions = population
     if (not sessions or len(set(sessions)) != len(sessions)
-            or not set(sessions).issubset(study.SESSIONS)):
+            or not set(sessions).issubset(population)):
         raise ValueError("Choose distinct Westminster sessions")
     out = out.resolve()
     if out.exists() or cache.resolve().is_relative_to(out):
@@ -86,9 +118,13 @@ def build(out: Path, cache: Path, sessions=study.SESSIONS, download=False):
             entries.append(_entry(slug, meta, result))
             summaries[slug] = _summary(slug, meta, result)
 
-        report = aggregate(entries)
-        catalog = {"study": ID, "active": sessions[0], "cases": list(sessions), "summaries": summaries,
+        report = _aggregate(entries, holdout)
+        catalog = {"study": HOLDOUT_ID if holdout else ID, "active": sessions[0],
+                   "cases": list(sessions), "summaries": summaries,
                    "benchmark_sha256": fingerprint(report)}
+        if holdout:
+            catalog.update(protocol_sha256=protocol.SHA256)
+            protocol.check_sessions(catalog, {e["session_id"].lower(): e["meta"] for e in entries}, population)
         write(root / "benchmark.json", canonical(report) + "\n")
         write(root / "benchmark.md", _report(report))
         write(root / "catalog.json", canonical(catalog) + "\n")
@@ -98,11 +134,18 @@ def build(out: Path, cache: Path, sessions=study.SESSIONS, download=False):
 
 def verified_report(library: Path, config, cases):
     """Bind the displayed metrics to the selected sessions, their omissions and their answer keys."""
+    holdout = config["study"] == HOLDOUT_ID
+    if holdout:
+        _check_holdout()
+        protocol.check_sessions(config, cases, study.HOLDOUT)
+    elif config["study"] != ID or not set(cases).issubset(study.SESSIONS):
+        raise ValueError("Invalid study population")
     entries, evaluations = [], {}
     for slug, meta in cases.items():
         folder = library / slug
         result = latest(folder / "run", meta)
-        if (not result or result.get("timing") != "interval"
+        if (meta["case_id"] != "PUBLIC-" + slug.upper()
+                or not result or result.get("timing") != "interval"
                 or _summary(slug, meta, result) != config["summaries"][slug]
                 or digest(folder / "actions.csv") != result["truth_sha256"]
                 or meta["provenance"] != [study.reference(slug, k) for k in ("security", "prefetch")]):
@@ -119,7 +162,7 @@ def verified_report(library: Path, config, cases):
         entries.append(_entry(slug, meta, result))
         evaluations[slug] = result
 
-    report = aggregate(entries)
+    report = _aggregate(entries, holdout)
     if (fingerprint(report) != config.get("benchmark_sha256")
             or report != read(library / "benchmark.json")):
         raise ValueError("Benchmark report mismatch")

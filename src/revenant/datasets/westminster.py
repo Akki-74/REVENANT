@@ -1,6 +1,6 @@
 """Pinned, unwindowed Windows 11 exports and a separately recorded action diary.
 
-Abbas (2026), University of Westminster, scenarios 2, 4 and 7. Only evidence()
+Abbas (2026), University of Westminster, scenarios 2, 4, 7, 8 and 9. Only evidence()
 reads forensic exports. The benchmark runner calls labels() after freezing every run.
 """
 
@@ -12,17 +12,24 @@ from pathlib import Path, PureWindowsPath
 import re
 
 from . import acquire
+from ..protocol import PLAN
 from ..pipeline import canonical, digest, now, write
 
 REVISION = "4786502481cb6de52d4b568c73b1281820390902"
 BASE = f"https://raw.githubusercontent.com/dx7er/msc-diss-7csef001w/{REVISION}/"
 PINS = json.loads(Path(__file__).with_suffix(".json").read_text(encoding="utf-8"))
 SESSIONS = tuple(PINS)
+HOLDOUT_PINS = json.loads(Path(__file__).with_name("holdout.json").read_text(encoding="utf-8"))
+HOLDOUT = tuple(PLAN["westminster"])
 HOST = "WIN11-LAB"
 BASELINE = ("notepad.exe", "calc.exe", "chrome.exe", "winrar.exe", "vlc.exe", "notepad++.exe")
 APPS = {"s2": BASELINE, "s4": ("helloworld.exe",), "s7": ("notepad++.exe",)}
+APPS.update({slug: tuple(tasks.values()) for slug, tasks in PLAN["westminster"].items()})
 TITLES = {"s2": "Six desktop applications", "s4": "Portable app launch", "s7": "Editor launch"}
+TITLES.update(s8="Shell application launches", s9="Browser launch")
 SCOPE = {
+    "s8": "Only A01 and A05, the two Start menu launches, are scored. Process arguments are excluded.",
+    "s9": "Only A01, the Chrome launch, is scored. Browsing and downloads are outside scope.",
     "s2": "Six applications, three launches each. All 18 logged launch intervals are scored.",
     "s4": "Only A04, the portable HelloWorld launch, is scored. USB attachment and browsing are outside scope.",
     "s7": "Only A01, the Notepad++ launch, is scored. Editing, saving and viewing are outside scope.",
@@ -36,7 +43,7 @@ LIMITS = [
 
 
 def reference(slug, key):
-    pin = PINS[slug][key]
+    pin = (HOLDOUT_PINS if slug in HOLDOUT else PINS)[slug][key]
     titles = {"security": "Windows Security · EvtxECmd", "prefetch": "Windows Prefetch · PECmd",
               "logger": "Independent action diary"}
     return {"url": BASE + pin["path"], "sha256": pin["sha256"], "title": titles[key],
@@ -157,9 +164,17 @@ def labels(slug: str, cache: Path, download: bool) -> str:
     writer.writerow(("action_id", "action", "host", "peer", "object", "utc", "end_utc"))
     pending = None
     count = 0
+    planned = PLAN["westminster"].get(slug)
+    completed = set()
     for _, row in _rows(source, {"Action", "Phase", "UTC", "Note"}):
         task = row["Action"]
-        if scenario == "s2":
+        if planned:
+            if task not in planned:
+                continue
+            if task in completed:
+                raise ValueError("Repeated holdout task")
+            image = planned[task]
+        elif scenario == "s2":
             if not re.fullmatch(r"A0[1-6]", task):
                 raise ValueError("Unknown launch task")
             image = BASELINE[int(task[1:]) - 1]
@@ -171,11 +186,12 @@ def labels(slug: str, cache: Path, download: bool) -> str:
             pending = task, _bound(row["UTC"], True)
         elif row["Phase"] == "end" and pending and pending[0] == task:
             count += 1
+            completed.add(task)
             writer.writerow((f"{slug}-{task}-{count:02}", "application_launch", HOST, "", image,
                              pending[1], _bound(row["UTC"], False)))
             pending = None
         else:
             raise ValueError("Logger phases are out of order")
-    if pending or count != (18 if scenario == "s2" else 1):
+    if pending or (completed != set(planned) if planned else count != (18 if scenario == "s2" else 1)):
         raise ValueError("Incomplete action diary")
     return output.getvalue()

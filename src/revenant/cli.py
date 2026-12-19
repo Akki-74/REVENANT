@@ -43,7 +43,9 @@ def arguments():
     benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
     benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
     benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
-    benchmark.add_argument("--session", choices=SESSIONS, action="append", help="Repeat to select multiple sessions")
+    population = benchmark.add_mutually_exclusive_group()
+    population.add_argument("--session", choices=SESSIONS, action="append", help="Select development sessions")
+    population.add_argument("--holdout", action="store_true", help="Evaluate both predeclared unused sessions")
     benchmark.add_argument("--download", action="store_true", help="Fetch missing pinned public CSVs via HTTPS")
     serve = commands.add_parser("serve", help="Serve one verified run or public library on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -117,7 +119,7 @@ def main(argv=None):
                                            download=args.download), indent=2))
         elif args.command == "benchmark":
             from .study import build
-            result = build(args.out, args.cache, args.session or SESSIONS, args.download)
+            result = build(args.out, args.cache, args.session, args.download, holdout=args.holdout)
             print(json.dumps({"case_count": result["case_count"], "timing": result["timing"],
                               "overall": result["overall"]}, indent=2))
         elif args.command == "serve":
