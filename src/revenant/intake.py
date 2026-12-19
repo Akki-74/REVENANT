@@ -145,7 +145,7 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
     kind = manifest.get("kind", "local")
     provenance = manifest.get("provenance", [])
     limitations = manifest.get("limitations", [])
-    if kind not in ("synthetic", "public", "local"):
+    if kind not in ("synthetic", "public", "local", "lab"):
         raise ValueError("Invalid case kind")
     if not isinstance(limitations, list) or not all(isinstance(x, str) for x in limitations):
         raise ValueError("Expected a list of limitations")
