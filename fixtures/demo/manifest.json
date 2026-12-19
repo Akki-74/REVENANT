@@ -1,5 +1,6 @@
 {
   "case_id": "RV-001",
+  "kind": "synthetic",
   "title": "Shared document review",
   "evidence": [
     {

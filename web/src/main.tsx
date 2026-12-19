@@ -1,19 +1,21 @@
-import {useEffect, useRef, useState} from 'react'
+import {lazy, Suspense, useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {AlertCircle, ArrowRight, ChartColumn, ChevronRight, Database, Download, FileCheck, FolderOpen, Layers, ListFilter, LockKeyhole, Monitor, ScanLine, ShieldCheck, Timer} from 'lucide-react'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './styles.css'
-import {clock, date, initialFilters, label, offsetLabel, searchParams, unique, useJSON} from './model'
+import {caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, searchParams, unique, useJSON} from './model'
 import type {CaseData, Page, Selection, View} from './model'
 import {CopyId, Inspector, Status} from './Inspector'
 import {PAGE_SIZE, Timeline} from './Timeline'
+import {CaseOrigin, CaseSwitcher} from './CaseLibrary'
 
+const Experience = lazy(() => import('./Experience'))
 const tabs: Record<View,typeof Layers> = {Timeline:ListFilter, Findings:ScanLine, Evidence:Database, Evaluation:ChartColumn}
 
 function EvidenceView({data}: {data:CaseData}) {
   const total = (field: 'accepted'|'skipped'|'rejected') => data.evidence.reduce((sum,e)=>sum + (e[field] ?? 0),0)
-  return <section className="panel">
+  return <><section className="panel">
     <div className="panel-head"><h2><ShieldCheck size={18}/>Evidence manifest<span className="count">{data.evidence.length}</span></h2>
       <span className="muted">{total('accepted')} accepted · {total('skipped')} skipped · {total('rejected')} rejected</span>
     </div>
@@ -35,14 +37,68 @@ function EvidenceView({data}: {data:CaseData}) {
       </dl>
     </details>)}
     <div className="inset muted">Observation window · UTC <span className="mono">{data.first_utc || 'Unknown'} → {data.last_utc || 'Unknown'}</span></div>
+  </section><CaseOrigin data={data}/></>
+}
+
+type ChannelPair = {
+  event_id:string, action:string, pid:number, image:string, same_second:boolean,
+  primary_utc:string, reference_utc:string, primary_locator:string, reference_locator:string,
+  delta_microseconds:number
+}
+
+function ChannelComparison({check}: {check:NonNullable<CaseData['channel_check']>}) {
+  const {data,error} = useJSON<{pairs:ChannelPair[]}>('/api/channel-check')
+  const differences = data?.pairs.filter(pair=>!pair.same_second)
+  return <section className="panel evaluation channels">
+    <div className="panel-head">
+      <h2><ChartColumn size={18}/>Channel comparison</h2>
+      <span className="muted">Process starts and exits · {check.tolerance_ms.toLocaleString()} ms tolerance</span>
+    </div>
+    <div className="stats">
+      <div><span>{check.primary}</span><b>{check.predicted.toLocaleString()}</b></div>
+      <div><span>{check.reference}</span><b>{check.total.toLocaleString()}</b></div>
+      <div><span>Matched pairs</span><b>{check.matched.toLocaleString()}</b></div>
+      <div><span>Pairs in the same second</span><b>{check.same_second.toLocaleString()}</b></div>
+    </div>
+    <div className="summary-line">
+      <strong>Unmatched records</strong>
+      <span className="mono">{check.primary} · {check.unmatched_primary.toLocaleString()}</span>
+      <span className="mono">{check.reference} · {check.unmatched_reference.toLocaleString()}</span>
+    </div>
+    <p className="summary-line muted">{check.description}</p>
+    {error && <p role="alert" className="summary-line">{error}</p>}
+    {differences && differences.length > 0 && <details className="boundary-pairs">
+      <summary>Inspect {differences.length} pairs across UTC second boundaries</summary>
+      <p className="muted">The difference is Sysmon action time minus Security log time, measured to microsecond precision. Select a process to inspect its Sysmon record.</p>
+      <div className="table-wrap"><table>
+        <thead><tr><th>Process · PID</th><th>Action</th><th>Sysmon · UTC</th><th>Security · UTC</th><th>Difference</th></tr></thead>
+        <tbody>{differences.map(p=><tr key={p.event_id}>
+          <td><a className="text-btn" href={'#workspace?view=Timeline&q='+encodeURIComponent(p.event_id)}>{p.image} · {p.pid}<ArrowRight size={13}/></a></td>
+          <td>{label(p.action)}</td>
+          <td>{p.primary_utc}<small>Record {p.primary_locator.split('#record=')[1]}</small></td>
+          <td>{p.reference_utc}<small>Record {p.reference_locator.split('#record=')[1]}</small></td>
+          <td>{(p.delta_microseconds/1000).toFixed(3)} ms</td>
+        </tr>)}</tbody>
+      </table></div>
+    </details>}
+    {data && <div className="summary-line"><a className="text-btn" href={caseURL('/api/channel-check')} download="channel-comparison.json">
+      <Download size={15}/>Download all {data.pairs.length} pairs as JSON</a></div>}
   </section>
 }
 
 function EvaluationView({data}: {data:CaseData}) {
   const result = data.evaluation
+  const comparison = data.channel_check && <ChannelComparison check={data.channel_check}/>
+  if (!result && comparison) return <>
+    {comparison}
+    <section className="panel summary-line">
+      <strong>Not evaluated</strong>
+      <span className="muted">The counts show agreement between logged observations. Scoring reconstruction accuracy requires independent labels.</span>
+    </section>
+  </>
   if (!result) return <section className="panel empty"><ChartColumn/><h3>Not evaluated</h3>Score this run against an answer key to see its results.</section>
   const percentage = (v:number|null) => v === null ? 'N/A' : Number((v*100).toFixed(2)) + '%'
-  return <section className="panel evaluation">
+  return <>{comparison}<section className="panel evaluation">
     <div className="panel-head"><h2><FileCheck size={18}/>Evaluation</h2>
       <span className="muted">{result.total} reference actions · {date(result.evaluated_at)} · {clock(result.evaluated_at)} UTC</span>
     </div>
@@ -75,17 +131,24 @@ function EvaluationView({data}: {data:CaseData}) {
       </div>
     )}
     <div className="inset muted">Matching allows a {result.tolerance_seconds}-second difference. Same-second recovery requires the same UTC calendar second.</div>
-  </section>
+  </section></>
 }
 
-function CaseView({data}: {data:CaseData}) {
-  const [view,setView] = useState<View>('Timeline')
-  const [filters,setFilters] = useState(initialFilters)
+function CaseView({data,route}: {data:CaseData,route:string}) {
+  const paramsIn = new URLSearchParams(route.split('?')[1])
+  const initial = paramsIn.get('view') as View
+  const [view,setView] = useState<View>(Object.hasOwn(tabs, initial) ? initial : 'Timeline')
+  const q = paramsIn.get('q') || ''
+  const linkedEvent = /^ev-[a-f0-9]{24}$/.test(q) && initial === 'Timeline'
+  const [filters,setFilters] = useState({...initialFilters, source:paramsIn.get('source') || '', q})
   const [offset,setOffset] = useState(0)
-  const [drawer,setDrawer] = useState(false)
+  const [drawer,setDrawer] = useState(() =>
+    initial === 'Findings' && window.matchMedia('(max-width: 1040px)').matches &&
+    data.findings.some(f => f.finding_id === paramsIn.get('id')))
   const dialog = useRef<HTMLDialogElement>(null)
-  const first = data.findings.find(f=>f.action === 'file_save') || data.findings[0]
-  const [selection,setSelection] = useState<Selection|null>(first ? {finding:first} : null)
+  const first = data.findings.find(f=>f.finding_id === paramsIn.get('id')) ||
+    data.findings.find(f=>f.action === 'file_save') || data.findings[0]
+  const [selection,setSelection] = useState<Selection|null>(linkedEvent ? {event:q} : first ? {finding:first} : null)
   const params = searchParams(filters)
   const pageParams = new URLSearchParams(params)
   pageParams.set('offset',String(offset))
@@ -119,7 +182,7 @@ function CaseView({data}: {data:CaseData}) {
   const isTimeline = view === 'Timeline'
   return <>
     <header><div className="shell bar">
-      <div className="brand"><img src="/mark.svg" width="32" height="32" alt=""/>REVENANT</div>
+      <a className="brand" href="#overview" title="Return to 3D overview"><img src="/mark.svg" width="32" height="32" alt=""/>REVENANT</a>
       <nav aria-label="Investigation">
         {(Object.keys(tabs) as View[]).map(name => {
           const Icon = tabs[name]
@@ -128,6 +191,7 @@ function CaseView({data}: {data:CaseData}) {
           </button>
         })}
       </nav>
+      <CaseSwitcher workspace/>
       <div className="local inline"><LockKeyhole size={14}/>Local · Read only</div>
     </div></header>
     <main className="shell">
@@ -136,16 +200,17 @@ function CaseView({data}: {data:CaseData}) {
           <FolderOpen size={14}/>{data.case_id}<ChevronRight size={12}/>Run <CopyId value={data.run_id}/>
         </div>
         <h1>{data.title}</h1>
-        {isTimeline && <a className="export" href={invalidTime ? undefined : '/api/export.csv?' + params} aria-disabled={!!invalidTime}
+        {isTimeline && <a className="export" href={invalidTime ? undefined : caseURL('/api/export.csv?' + params)} aria-disabled={!!invalidTime}
           title="Export all matching observations across every page" download>
           <Download size={16}/>Export CSV</a>}
-        {view === 'Findings' && <a className="export" href="/api/findings" download="findings.json">
+        {view === 'Findings' && data.findings.length > 0 && <a className="export" href={caseURL('/api/findings')} download="findings.json">
           <Download size={16}/>Export JSON</a>}
         <div className="meta">
           <span><Timer size={15}/>{date(data.first_utc)}{data.first_utc && ' · ' + clock(data.first_utc)}{data.last_utc && ' – ' + (date(data.first_utc)!==date(data.last_utc) ? date(data.last_utc)+' ' : '')+clock(data.last_utc)+' UTC'}</span>
-          <span title={hosts.join(', ')}><Monitor size={15}/>{hosts.length} hosts</span>
-          <span><Layers size={15}/>{data.event_count} observations</span>
-          <span className="ok"><ShieldCheck size={15}/>{verified.length} verified inputs</span>
+          <span title={hosts.join(', ')}><Monitor size={15}/>{hosts.length} {hosts.length === 1 ? 'host':'hosts'}</span>
+          <span><Layers size={15}/>{data.event_count.toLocaleString()} {data.event_count === 1 ? 'observation':'observations'}</span>
+          <span className="ok"><ShieldCheck size={15}/>{verified.length} verified {verified.length === 1 ? 'input':'inputs'}</span>
+          <span>{caseLabel(data)}</span>
         </div>
       </div>
       {(!!data.omitted.length || !!rejected) && <div className="warning"><AlertCircle size={15}/>
@@ -154,6 +219,11 @@ function CaseView({data}: {data:CaseData}) {
         <button className="text-btn" onClick={()=>changeView('Evidence')}>View evidence</button>
       </div>}
       {view === 'Evidence' ? <EvidenceView data={data}/> : view === 'Evaluation' ? <EvaluationView data={data}/> :
+        view === 'Findings' && !data.findings.length ? <section className="panel empty">
+          <ScanLine/><h3>No inferred actions</h3>
+          <p>The reconstruction rules produced no findings for this run.</p>
+          <button className="text-btn" onClick={()=>changeView('Timeline')}>Explore observations <ArrowRight size={15}/></button>
+        </section> :
         <div className="layout">
           {isTimeline ? <Timeline data={data} page={page} error={invalidTime ? 'Start must be on or before end.' : error}
             filters={filters} change={next=>{setFilters(next);setOffset(0)}} offset={offset} move={setOffset}
@@ -168,7 +238,6 @@ function CaseView({data}: {data:CaseData}) {
                 <span className="inline mono">{f.host}{f.peer && <><ArrowRight size={13}/>{f.peer}</>}</span>
                 <Status value={f.assessment}/><ChevronRight size={15}/>
               </button>)}
-              {!data.findings.length && <div className="empty">No findings in this run.</div>}
             </section>}
           {!drawer && inspector}
           <dialog aria-label="Inspector" ref={dialog} onCancel={()=>setDrawer(false)}>{drawer && inspector}</dialog>
@@ -179,10 +248,20 @@ function CaseView({data}: {data:CaseData}) {
 
 function App() {
   const {data,error} = useJSON<CaseData>('/api/case')
-  if (data) return <CaseView data={data}/>
+  const [route, setRoute] = useState(location.hash)
+  useEffect(() => {
+    const change = () => {setRoute(location.hash); window.scrollTo(0,0)}
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+  if (data && route.startsWith('#workspace')) return <CaseView key={route} data={data} route={route}/>
+  if (data) return <Suspense fallback={<div className="empty landing">Opening reconstruction…</div>}>
+    <Experience data={data}/>
+  </Suspense>
   return <div className="empty landing">
     <img width="50" src="/mark.svg" alt="REVENANT"/>
-    {error ? <><h3>Couldn’t open case</h3>{error}<button className="text-btn" onClick={()=>location.reload()}>Try again</button></> : 'Opening case…'}
+    {error ? <><h3>Couldn’t open case</h3>{error}<button className="text-btn" onClick={()=>location.reload()}>Try again</button>
+      {new URLSearchParams(location.search).has('case') && <a className="text-btn" href="/#overview">Open default case</a>}</> : 'Opening case…'}
   </div>
 }
 

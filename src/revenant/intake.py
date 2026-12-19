@@ -142,6 +142,21 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         raise ValueError("case manifest must be a JSON object")
     case_id = _text(manifest, "case_id")
     title = _text(manifest, "title")
+    kind = manifest.get("kind", "local")
+    provenance = manifest.get("provenance", [])
+    limitations = manifest.get("limitations", [])
+    if kind not in ("synthetic", "public", "local"):
+        raise ValueError("Invalid case kind")
+    if not isinstance(limitations, list) or not all(isinstance(x, str) for x in limitations):
+        raise ValueError("Expected a list of limitations")
+    if not isinstance(provenance, list) or (kind == "public" and not provenance):
+        raise ValueError("Expected source metadata for public case")
+    for reference in provenance:
+        if (not isinstance(reference, dict) or not _text(reference, "url").startswith("https://")
+                or not re.fullmatch("[a-f0-9]{64}", _text(reference, "sha256"))):
+            raise ValueError("Invalid provenance entry")
+        for name in ("title", "description"):
+            _text(reference, name)
     entries = manifest.get("evidence")
     if not isinstance(entries, list) or not entries:
         raise ValueError("expected nonempty evidence list")
@@ -185,5 +200,6 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from exc
     events.sort(key=lambda e: (e["utc"] is None, e["utc"], e["event_id"]))
-    return {"case_id": case_id, "title": title, "evidence": [p[0] for p in prepared.values()],
+    return {"case_id": case_id, "title": title, "kind": kind, "provenance": provenance,
+            "limitations": limitations, "evidence": [p[0] for p in prepared.values()],
             "events": events, "rejections": rejections}

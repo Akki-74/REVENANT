@@ -38,6 +38,17 @@ def read(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def channel_check(root: Path, meta: dict):
+    path = root / "channel-check.json"
+    if not path.exists():
+        return None
+    result = read(path)
+    checksum = result.pop("sha256", None)
+    if checksum != fingerprint(result) or result.get("manifest_sha256") != meta["manifest_sha256"]:
+        raise ValueError("Channel comparison mismatch")
+    return result
+
+
 def verify(root: Path) -> dict:
     manifest = read(root / MANIFEST)
     if not isinstance(manifest, dict) or set(manifest.get("outputs", {})) != set(OUTPUTS):
@@ -49,6 +60,7 @@ def verify(root: Path) -> dict:
     for name in OUTPUTS:
         if digest(root / name) != manifest["outputs"][name]:
             raise ValueError(f"Output SHA-256 mismatch: {name}")
+    channel_check(root, manifest)
     return manifest
 
 
@@ -66,9 +78,15 @@ def summary(meta, findings, events):
                      f"{item['accepted']} accepted, {item['skipped']} skipped, {item['rejected']} rejected · "
                      f"clock adjustment {item['clock_offset_ms']:+} ms")
     undated = sum(e["utc"] is None for e in events)
-    lines += ["", f"{undated} observations have no usable time. "
-              "Omitted sources were excluded by configuration. See custody.jsonl for the intake history.",
-              "", "## Reconstruction", ""]
+    gaps = ", ".join(meta["omitted"]) or "none"
+    lines += ["", f"Undated observations · {undated}  ", f"Sources excluded by configuration · {gaps}", "",
+              "See custody.jsonl for the intake history."]
+    for origin in meta["provenance"]:
+        lines += ["", f"Source · {origin['title']}", "", origin["description"], "",
+                  origin["url"], "", "SHA-256 · " + origin["sha256"]]
+    lines += ["", "## Reconstruction", ""]
+    if not findings:
+        lines += ["The observations are available for inspection. No supported action was inferred.", ""]
     for f in findings:
         if not f["event_ids"]:
             raise ValueError("Finding lacks supporting records")
@@ -79,7 +97,7 @@ def summary(meta, findings, events):
         if f["conflicts"]:
             lines.append("Conflicts " + ", ".join(refs[i] for i in f["conflicts"]))
         lines.append("")
-    lines += ["## Limitations", "",
+    lines += ["## Limitations", "", *meta["limitations"], "",
               "Only supported event types contribute to findings. Unknown times and unresolved "
               "claims do not establish an exact action time. Scores are kept separately.", ""]
     return "\n".join(lines)
@@ -101,11 +119,16 @@ def reconstruct(case: Path, out: Path, omit=()) -> dict:
     if set(omit) - present:
         raise ValueError("Cannot omit a source absent from the manifest")
     findings = correlate(events)
+    if data["kind"] == "public" and data["case_id"] == "PUBLIC-NETWORK":
+        from .datasets import network
+        if data["provenance"] == list(network.SOURCES.values()) and events:
+            findings.extend(network.findings(events))
     config = {"rules": RULE_VERSION, "window_seconds": WINDOW_SECONDS, "omit": sorted(set(omit)),
               "clock_offsets_ms": {e["evidence_id"]: e["clock_offset_ms"] for e in evidence}}
     times = [e["utc"] for e in events if e["utc"]]
     meta = {
         "run_id": uuid4().hex[:12], "case_id": data["case_id"], "title": data["title"],
+        "kind": data["kind"], "provenance": data["provenance"], "limitations": data["limitations"],
         "created_at": began, "versions": {"revenant": __version__, "python": platform.python_version(),
                                            "duckdb": duckdb.__version__},
         "input_id": input_id, "config": config, "config_sha256": fingerprint(config), "omitted": config["omit"],

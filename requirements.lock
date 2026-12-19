@@ -4,7 +4,11 @@ anyio==4.16.0
 certifi==2026.11.20
 click==8.5.1
 colorama==0.4.6
+dissect.cstruct==4.7
+dissect.ntfs==3.16
+dissect.util==3.24
 duckdb==2.0.1
+evtx==0.18.0
 fastapi==0.168.1
 h11==0.16.0
 httpcore==1.0.9

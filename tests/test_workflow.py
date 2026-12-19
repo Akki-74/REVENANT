@@ -67,6 +67,7 @@ def test_a5_pagination_citations_and_export(app_case, tmp_path):
             case = (await c.get("/api/case")).json()
             assert case["evaluation"] is None
             save = next(f for f in case["findings"] if f["action"] == "file_save")
+            assert {case["citation_sources"][i] for i in save["event_ids"]} == {"disk","windows","network"}
             first = (await c.get("/api/events", params=selection)).json()
             assert first["total"] > 50 and len(first["items"]) == 25
             for event_id in save["event_ids"]:

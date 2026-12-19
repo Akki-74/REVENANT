@@ -1,0 +1,136 @@
+# Running REVENANT on Windows
+
+Use PowerShell from the repository root. The demo reconstructs a synthetic document save from WS01 to FS01. Its four evidence files and separate answer key are included. No VANTAGE connection is required.
+
+## Install and test
+
+Use Python 3.11 or newer. The reference run used Python 3.11.6, Node.js 26.7.0, and npm 11.19.0. Node and npm are needed only for the dashboard and its tests. The initial install needs access to the package registries or a populated cache.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation -e .
+.\.venv\Scripts\python.exe -m revenant --version
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Use the local interpreter directly. There is no need to activate the environment or change PowerShell execution policy. When upgrading from v0.1, reuse the virtual environment and run both install commands again to add the EVTX and NTFS parsers.
+
+```powershell
+Push-Location .\web
+try {
+    npm.cmd ci
+    npm.cmd test
+    npm.cmd run build
+} finally {
+    Pop-Location
+}
+```
+
+The build writes `web/dist`. Rebuild after editing the dashboard. The CLI can reconstruct, verify, score, and export cases without this directory.
+
+## Import public cases
+
+See the [public data guide](public-data.md) for the source selection, assumptions, and reproduction checks. Run the first command once in a new checkout. Use the second command whenever you want to reopen the prepared library.
+
+```powershell
+.\.venv\Scripts\revenant.exe public --out runs/v02 --download
+.\.venv\Scripts\revenant.exe serve --library runs/v02 --port 8768
+```
+
+Open [the public library](http://127.0.0.1:8768/) and select **Switch case**. Stop the local server with Ctrl+C.
+
+## Run the complete synthetic experiment
+
+Use a fresh output path for each experiment. The following commands use `runs/review-01` so an existing `runs/demo` is left intact. Change the suffix on repeat runs.
+
+```powershell
+$caseFile = '.\fixtures\demo\manifest.json'
+$truth = '.\validation\demo\actions.csv'
+$experiment = '.\runs\review-01'
+.\.venv\Scripts\python.exe -m revenant experiment --case $caseFile --truth $truth --out $experiment
+.\.venv\Scripts\python.exe -m revenant verify --run "$experiment\full"
+Get-Content -Encoding UTF8 -LiteralPath "$experiment\comparison.md"
+Get-Content -Encoding UTF8 -LiteralPath "$experiment\full\summary.md"
+```
+
+`experiment` builds a full run, then four runs named `without-disk`, `without-memory`, `without-network`, and `without-windows`. Only after reconstruction does it read the [reference actions](../validation/demo/actions.csv). Each variant excludes one entire source family. Compare the individual summaries to see why a finding changed.
+
+To view the verified baseline and its latest evaluation, start the local server in the same shell.
+
+```powershell
+.\.venv\Scripts\python.exe -m revenant serve --run "$experiment\full" --port 8000
+```
+
+Open [the dashboard](http://127.0.0.1:8000/) in a browser. The read-only server binds to loopback. Press Ctrl+C to stop it. If the port is busy, choose another port in the command and browser address.
+
+## Verify reproducibility
+
+`verify` checks the run manifest checksum and each frozen output against that manifest. For a separate check against the [published demo hashes](../fixtures/demo/expected.json), run the following after the experiment.
+
+```powershell
+$expected = Get-Content -Raw -LiteralPath .\fixtures\demo\expected.json | ConvertFrom-Json
+foreach ($file in 'timeline.csv', 'findings.json') {
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath "$experiment\full\$file").Hash.ToLowerInvariant()
+    if ($hash -ne $expected.$file) { throw "Unexpected SHA-256 for $file" }
+    Write-Output "$hash  $file"
+}
+```
+
+The expected full-case SHA-256 values for the bundled fixture are
+
+```text
+573aed6272941797496a69cc136f210f17664d54d7e575d88618dc0c92cd0a22  timeline.csv
+6777d95b93ae2cde49cc7eac161f2717b72226772b92b96ce71c76bb499c7c12  findings.json
+```
+
+Compare only these two canonical files across runs. Run IDs and timestamps vary. The run manifest, custody entries, summary, and database bytes can differ. Verification covers the frozen outputs listed in `run-manifest.json`. It does not authenticate the origin of the manifest, re-read the original inputs, or cover later evaluations and exports.
+
+## Run each step separately
+
+This workflow lets an investigator finish the reconstruction before receiving any labels. Each `run` needs a new directory. An `export` needs a new filename in an existing directory.
+
+```powershell
+$caseFile = '.\fixtures\demo\manifest.json'
+$baseline = '.\runs\baseline-01'
+$reduced = '.\runs\no-disk-01'
+.\.venv\Scripts\python.exe -m revenant run --case $caseFile --out $baseline
+.\.venv\Scripts\python.exe -m revenant verify --run $baseline
+.\.venv\Scripts\python.exe -m revenant run --case $caseFile --omit disk --out $reduced
+.\.venv\Scripts\python.exe -m revenant verify --run $reduced
+```
+
+Inspect `summary.md` and `findings.json`. Use an evidence ID and its one-based line locator to inspect the corresponding original record. The `EV-02` disk records on lines 2 and 3 describe the same completed write. Both remain visible in the timeline, and the reconstruction cites them in a single save finding.
+
+```powershell
+.\.venv\Scripts\python.exe -m revenant export --run $baseline --host FS01 --source disk --assessment corroborated --q Forecast.xlsx --start 2026-11-12T09:12:48Z --end 2026-11-12T09:12:49Z --out .\runs\writes-01.csv
+Import-Csv -LiteralPath .\runs\writes-01.csv | Select-Object event_id, utc, host, kind, evidence_id, locator
+```
+
+The example returns two observations. Export includes every matching row across all pages. Start and end are inclusive. Use explicit UTC offsets for clarity. An assessment filter selects observations cited by a finding with that assessment.
+
+When the labels are available, score the full run with or without the comparison.
+
+```powershell
+$truth = '.\validation\demo\actions.csv'
+.\.venv\Scripts\python.exe -m revenant score --run $baseline --truth $truth
+.\.venv\Scripts\python.exe -m revenant score --run $baseline --truth $truth --against $reduced
+```
+
+Each invocation writes a new JSON result into the baseline's `evaluations/` directory. Use one `--against` per reduced run. Comparisons require identical input manifests, versions, and rule settings, with exactly one distinct source family omitted per variant. A standalone score requires no comparison.
+
+## Interpret the demo
+
+The baseline contains 17 observations, five findings, and zero rejected records. One observation is undated. The five reference actions are a process start, a document open, a connection, a completed save, and a process close.
+
+| Source omitted | Same UTC second | Unresolved findings | What changed |
+|---|---:|---:|---|
+| None | 5/5 | 0 | The request, network activity, and server write support the save. |
+| Disk | 4/5 | 1 | The request and connection survive. Completion of the save remains unresolved. |
+| Memory | 5/5 | 0 | Windows still records the process start, which loses independent corroboration. |
+| Network | 4/5 | 0 | The connection disappears. The request and completed write still support the save. |
+| Windows | 2/5 | 0 | The connection and server write remain. The process boundaries and document open disappear. |
+
+The scorer first matches exact UTC calendar seconds, then accepts remaining one-to-one matches within two whole seconds for the broader matched count. Action, host, peer, and object must agree. Same-second recovery divides exact matches by all reference actions. Precision divides all matches by resolved predictions. Unresolved findings appear separately. Empty denominators produce `null`.
+
+This small synthetic case checks pipeline behavior and demonstrates the effect of missing evidence. It cannot establish accuracy on independent VANTAGE sessions. The answer key has no technique labels, so ATT&CK coverage is unmeasured. The [input guide](inputs.md) describes the supported CSV and JSONL projections, timestamp precision, and limits of in-memory processing.

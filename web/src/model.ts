@@ -71,7 +71,36 @@ interface Evaluation {
   tolerance_seconds: number
   comparisons: Comparison[]
 }
+type CaseKind = 'synthetic' | 'public' | 'local'
+export interface Catalog {
+  active: string
+  cases: {
+    slug: string
+    case_id: string
+    title: string
+    event_count: number
+    finding_count: number
+    kind: CaseKind
+    sources: string[]
+  }[]
+}
 export interface CaseData {
+  kind?: CaseKind
+  channel_check?: {
+    primary:string
+    reference:string
+    total:number
+    predicted:number
+    matched:number
+    same_second:number
+    unmatched_reference:number
+    unmatched_primary:number
+    tolerance_ms:number
+    description:string
+  } | null
+  provenance?: {title:string, url:string, sha256:string, description:string}[]
+  limitations?: string[]
+  citation_sources: Record<string,string>
   case_id: string
   title: string
   run_id: string
@@ -88,6 +117,47 @@ export type View = 'Timeline' | 'Findings' | 'Evidence' | 'Evaluation'
 export type Selection = {finding: Finding, event?: string} | {finding?: undefined, event: string}
 export const initialFilters = {q: '', host: '', source: '', assessment: '', start: '', end: ''}
 export type Filters = typeof initialFilters
+
+// Case changes reload the app. Hash navigation within that case keeps the same query.
+export function caseURL(path: string, search = location.search) {
+  const slug = new URLSearchParams(search).get('case')
+  if (!slug) return path
+  const [endpoint, query] = path.split('?')
+  const params = new URLSearchParams(query)
+  params.set('case',slug)
+  return endpoint + '?' + params
+}
+
+export function caseLink(slug: string, workspace: boolean) {
+  return '/?' + new URLSearchParams({case:slug}) + (workspace ? '#workspace' : '#overview')
+}
+
+export function availableLayers(evidence: Evidence[], sources: string[]) {
+  return sources.flatMap((source,index) =>
+    evidence.some(e => e.source === source && e.status === 'verified') ? [index] : [])
+}
+
+// A long case gets a range control for random access and a small strip around the cursor.
+export function replayWindow(total:number, index:number) {
+  const compact = total > 20
+  const start = compact ? Math.max(0,Math.min(total - 5,index - 2)) : 0
+  return {compact, start, end:compact ? start + 5 : total}
+}
+
+export function caseLabel(data: CaseData) {
+  if (data.kind === 'public') return 'Public dataset'
+  if (data.kind === 'synthetic' || (!data.kind && data.case_id === 'RV-001')) return 'Synthetic case'
+  return 'Local case'
+}
+
+export function provenanceLink(value:string) {
+  try {
+    const url = new URL(value)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : null
+  } catch {
+    return null
+  }
+}
 
 export function searchParams(filters: Filters) {
   const qs = new URLSearchParams()
@@ -108,7 +178,7 @@ export function useJSON<T>(url: string) {
   useEffect(() => {
     if (!url) return
     const controller = new AbortController()
-    fetch(url, {signal: controller.signal, cache:'no-store'})
+    fetch(caseURL(url), {signal: controller.signal, cache:'no-store'})
       .then(async response => {
         if (!response.ok) {
           const json = await response.json().catch(() => ({}))

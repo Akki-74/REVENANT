@@ -9,6 +9,7 @@ import sys
 import duckdb
 
 from . import __version__
+from .datasets import DATASETS, build_library
 from .intake import SOURCES
 from .pipeline import reconstruct, verify, write
 from .store import csv_text, query
@@ -33,9 +34,17 @@ def arguments():
     for key in ("host", "source", "assessment", "q", "start", "end"):
         export.add_argument("--" + key, default="")
     export.add_argument("--out", type=Path, required=True, help="New CSV file")
-    serve = commands.add_parser("serve", help="Serve a single verified run on 127.0.0.1")
+    public = commands.add_parser("public", help="Prepare a library of verified public cases")
+    public.add_argument("--out", type=Path, required=True)
+    public.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
+    public.add_argument("--dataset", choices=DATASETS, action="append", help="Repeat to select multiple cases")
+    public.add_argument("--download", action="store_true", help="Fetch missing pinned public sources via HTTPS")
+    serve = commands.add_parser("serve", help="Serve one verified run or public library on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    for cmd in (check, score, export, serve):
+    target = serve.add_mutually_exclusive_group(required=True)
+    target.add_argument("--run", type=Path)
+    target.add_argument("--library", type=Path)
+    for cmd in (check, score, export):
         cmd.add_argument("--run", type=Path, required=True)
     return parser
 
@@ -96,6 +105,9 @@ def main(argv=None):
                            q=args.q, start=args.start, end=args.end)
             write(args.out, csv_text(result["items"]))
             print(f"Exported {result['total']} observations.")
+        elif args.command == "public":
+            print(json.dumps(build_library(args.out, args.cache, args.dataset or DATASETS,
+                                           download=args.download), indent=2))
         elif args.command == "serve":
             import uvicorn
             from .api import create_app, WEB
@@ -103,7 +115,7 @@ def main(argv=None):
                 raise ValueError("Build the dashboard first with npm run build in web/")
             if not 1 <= args.port <= 65535:
                 raise ValueError("Invalid port")
-            uvicorn.run(create_app(args.run), host="127.0.0.1", port=args.port)
+            uvicorn.run(create_app(args.run, library=args.library), host="127.0.0.1", port=args.port)
     except (OSError, ValueError, OverflowError, duckdb.Error, csv.Error) as exc:
         print(f"revenant: {exc}", file=sys.stderr)
         return 1

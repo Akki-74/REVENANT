@@ -1,0 +1,39 @@
+{
+  "active": "windows",
+  "cases": [
+    "windows",
+    "disk",
+    "network",
+    "memory"
+  ],
+  "parser_versions": {
+    "dissect.ntfs": "3.16",
+    "evtx": "0.18.0"
+  },
+  "summaries": {
+    "disk": {
+      "events": 288,
+      "findings": 0,
+      "findings_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "timeline_sha256": "74bcb5cb58bd2cc1340f733e1e5401cb95fb54d4ae3da7515cb77091da7831fd"
+    },
+    "memory": {
+      "events": 5,
+      "findings": 0,
+      "findings_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "timeline_sha256": "6d82f83f9d9313948c378a809f1d26ea0024cfea46708809ecfb56fbf2482bf4"
+    },
+    "network": {
+      "events": 6,
+      "findings": 2,
+      "findings_sha256": "2671de671c4403e404b2872e603f8d774e0096b2c35e325599b42cc39b830691",
+      "timeline_sha256": "f5496e15ba5fc5d975fc01971377cf205f5c8ca7ee13423fba67567366e22793"
+    },
+    "windows": {
+      "events": 511,
+      "findings": 511,
+      "findings_sha256": "a970aef1e264226a19de8600c4c53162f52aa9f88751a2e93793ae3a3aab835f",
+      "timeline_sha256": "8058fcdc849b31943a8cda3f753435f71fc13ba74b8afe4136324551a3237d21"
+    }
+  }
+}

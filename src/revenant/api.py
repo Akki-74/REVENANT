@@ -1,12 +1,14 @@
-"""Read-only HTTP view of one local, verified run."""
+"""Read-only HTTP views of explicitly selected, verified local cases."""
 
 from pathlib import Path
 from typing import Annotated
+import duckdb
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
-from .pipeline import read, verify
+from .datasets import DATASETS
+from .pipeline import channel_check, read, verify
 from .scoring import latest
 from .store import csv_text, query
 
@@ -21,40 +23,96 @@ def filters(host: str = "", source: str = "", assessment: str = "",
 Selection = Annotated[dict, Depends(filters)]
 
 
-def create_app(root: Path, web: Path = WEB) -> FastAPI:
-    root = root.resolve()
+def _load(root: Path):
     meta = verify(root)
     findings = read(root / "findings.json")
+    comparison = channel_check(root, meta)
+    with duckdb.connect(str(root / "case.duckdb"), read_only=True) as db:
+        citation_sources = dict(db.execute(
+            "SELECT DISTINCT event_id, source FROM events JOIN citations USING(event_id)"
+        ).fetchall())
+    return {**meta, "findings": findings, "citation_sources": citation_sources,
+            "channel_check": comparison["summary"] if comparison else None}
+
+
+def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | None = None) -> FastAPI:
+    if (root is None) == (library is None):
+        raise ValueError("Provide one run or library")
+    if library is None:
+        active = "local"
+        paths = {active: root.resolve()}
+    else:
+        library = library.resolve()
+        config = read(library / "catalog.json")
+        active = config["active"]
+        names = config["cases"]
+        if (not isinstance(names, list) or any(s not in DATASETS for s in names)
+                or active not in names or len(set(names)) != len(names)):
+            raise ValueError("Invalid public case catalog")
+        paths = {slug: (library / slug / "run").resolve() for slug in names}
+        if any(not path.is_relative_to(library) for path in paths.values()):
+            raise ValueError("Run outside selected library")
+    cases = {slug: _load(path) for slug, path in paths.items()}
+    if library is not None:
+        for slug, data in cases.items():
+            expected = config["summaries"][slug]
+            if (data["case_id"] != "PUBLIC-" + slug.upper() or data.get("kind") != "public"
+                    or data["outputs"]["timeline.csv"] != expected["timeline_sha256"]
+                    or data["outputs"]["findings.json"] != expected["findings_sha256"]
+                    or slug == "windows" and not data["channel_check"]):
+                raise ValueError(f"Case does not match the library: {slug}")
+    catalog = [{"slug": slug, "sources": sorted({e["source"] for e in m["evidence"]
+                                                if e["status"] == "verified"}),
+                "kind": m.get("kind", "local"),
+                **{k: m[k] for k in ("case_id", "title", "event_count", "finding_count")}}
+               for slug, m in cases.items()]
     app = FastAPI(title="REVENANT", docs_url=None, redoc_url=None)
 
-    def select(**kwargs):
+    def selected(case: str = "") -> str:
+        if case and case not in paths:
+            raise HTTPException(404, "Case not in this library")
+        return case or active
+
+    def select(slug, **kwargs):
         try:
-            return query(root, **kwargs)
+            return query(paths[slug], **kwargs)
         except (ValueError, OverflowError) as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @app.get("/api/cases")
+    def list_cases(slug: str = Depends(selected)):
+        return {"active": slug, "cases": catalog}
+
     @app.get("/api/case")
-    def overview():
-        return {**meta, "findings": findings, "evaluation": latest(root, meta)}
+    def overview(slug: str = Depends(selected)):
+        return {**cases[slug], "evaluation": latest(paths[slug], cases[slug])}
+
+    @app.get("/api/channel-check")
+    def comparison(slug: str = Depends(selected)):
+        result = channel_check(paths[slug], cases[slug])
+        if result is None:
+            raise HTTPException(404, "No channel comparison in this case")
+        return result
 
     @app.get("/api/events")
-    def events(selection: Selection, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=500)):
-        return select(**selection, limit=limit, offset=offset)
+    def events(selection: Selection, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=500),
+               slug: str = Depends(selected)):
+        return select(slug, **selection, limit=limit, offset=offset)
 
     @app.get("/api/events/{event_id}")
-    def event(event_id: str):
-        rows = select(event_id=event_id)["items"]
+    def event(event_id: str, slug: str = Depends(selected)):
+        rows = select(slug, event_id=event_id)["items"]
         if not rows:
             raise HTTPException(404, "Observation not found")
         return rows[0]
 
     @app.get("/api/findings")
-    def get_findings():
-        return findings
+    def get_findings(slug: str = Depends(selected)):
+        return cases[slug]["findings"]
 
     @app.get("/api/export.csv")
-    def export(selection: Selection):
-        return Response(csv_text(select(**selection)["items"]), media_type="text/csv",
+    def export(selection: Selection, slug: str = Depends(selected)):
+        return Response(csv_text(select(slug, **selection)["items"]), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="timeline.csv"'})
 
     if (web / "index.html").is_file():

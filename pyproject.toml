@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revenant-dfir"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local, evidence-linked forensic timeline reconstruction"
 requires-python = ">=3.11"
-dependencies = ["duckdb>=1.4,<3", "fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
+dependencies = ["duckdb>=1.4,<3", "fastapi>=0.115,<1", "uvicorn>=0.30,<1",
+                "evtx==0.18.0", "dissect.ntfs==3.16"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "httpx>=0.27"]
