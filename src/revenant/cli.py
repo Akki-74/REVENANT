@@ -8,7 +8,8 @@ import sys
 
 import duckdb
 
-from . import __version__
+from . import __version__, annotations
+from .adapters import decode_json
 from .datasets import DATASETS, build_library
 from .datasets.westminster import SESSIONS
 from .intake import SOURCES
@@ -26,6 +27,7 @@ def arguments():
     for cmd in (run, experiment):
         cmd.add_argument("--case", type=Path, required=True, help="Input manifest.json")
         cmd.add_argument("--out", type=Path, required=True, help="New output directory")
+        cmd.add_argument("--mapping", type=Path, help="Independent analyst mapping-1 JSON")
         cmd.add_argument("--launch-rule", choices=LAUNCH_RULES, default="intent-1",
                          help="Use intent-1 (default), legacy launch-1 or experimental episode-1")
     check = commands.add_parser("verify", help="Verify a run manifest and all frozen artifacts")
@@ -79,17 +81,28 @@ def describe(meta: dict):
           f"{meta['finding_count']} findings | {sum(e['rejected'] for e in meta['evidence'])} rejected")
 
 
-def experiment(case: Path, out: Path, truth: Path, *, launch_rule="intent-1"):
+def _mapping(args):
+    if args.mapping is None:
+        return None
+    for path in (args.case, getattr(args, "truth", None)):
+        if path is not None and args.mapping.samefile(path):
+            raise ValueError("Use separate files for the mapping, case and answer key")
+    rules = decode_json(args.mapping.read_text(encoding="utf-8-sig"))
+    annotations.validate(rules)
+    return rules
+
+
+def experiment(case: Path, out: Path, truth: Path, *, launch_rule="intent-1", mapping=None):
     """Use one baseline and a new run per source. Read labels only once all runs exist."""
     from .scoring import score
 
     out.mkdir(parents=True, exist_ok=False)
     full = out / "full"
-    meta = reconstruct(case, full, launch_rule=launch_rule)
+    meta = reconstruct(case, full, launch_rule=launch_rule, mapping=mapping)
     variants = []
     for source in sorted({e["source"] for e in meta["evidence"]}):
         path = out / f"without-{source}"
-        reconstruct(case, path, [source], launch_rule=launch_rule)
+        reconstruct(case, path, [source], launch_rule=launch_rule, mapping=mapping)
         variants.append(path)
     result = score(full, truth, variants)
     lines = ["# Evidence comparison", "", f"Case {meta['case_id']} · Reference actions {result['total']}",
@@ -116,7 +129,8 @@ def main(argv=None):
     args = arguments().parse_args(argv)
     try:
         if args.command == "run":
-            describe(reconstruct(args.case, args.out, args.omit, launch_rule=args.launch_rule))
+            describe(reconstruct(args.case, args.out, args.omit, launch_rule=args.launch_rule,
+                                 mapping=_mapping(args)))
         elif args.command == "verify":
             describe(verify(args.run))
             print("Run manifest and frozen outputs verified.")
@@ -127,7 +141,8 @@ def main(argv=None):
             from .scoring import score
             print(json.dumps(score(args.run, args.truth, args.against), indent=2))
         elif args.command == "experiment":
-            print(json.dumps(experiment(args.case, args.out, args.truth, launch_rule=args.launch_rule), indent=2))
+            print(json.dumps(experiment(args.case, args.out, args.truth, launch_rule=args.launch_rule,
+                                        mapping=_mapping(args)), indent=2))
         elif args.command == "export":
             verify(args.run)
             result = query(args.run, host=args.host, source=args.source, assessment=args.assessment,

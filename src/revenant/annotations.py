@@ -107,3 +107,10 @@ def annotate(findings, events, mapping: dict) -> list[dict]:
             item.update(technique=rule["technique"], technique_rule=rule["id"],
                         technique_rationale=rule["rationale"])
     return result
+
+
+def check(findings, events, mapping):
+    """Verify the entire attribution set, including omissions, against frozen citations."""
+    stripped = [{k: v for k, v in finding.items() if k not in _ANNOTATION} for finding in findings]
+    if annotate(stripped, events, mapping) != findings:
+        raise ValueError("Analyst attributions disagree with the mapping and cited records")

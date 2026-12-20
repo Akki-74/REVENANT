@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import duckdb
 
-from . import __version__, episodes, intent, launches
+from . import __version__, annotations, episodes, intent, launches
 from .correlation import RULE_VERSION, WINDOW_SECONDS, correlate
 from .intake import custody_entries, load_case
 from .store import build_db, canonical, csv_text
@@ -61,6 +61,17 @@ def verify(root: Path) -> dict:
     for name in OUTPUTS:
         if digest(root / name) != manifest["outputs"][name]:
             raise ValueError(f"Output SHA-256 mismatch: {name}")
+    config = manifest["config"]
+    if "mapping" in config or "mapping_sha256" in config:
+        if (fingerprint(config) != manifest["config_sha256"]
+                or fingerprint(config.get("mapping")) != config.get("mapping_sha256")):
+            raise ValueError("Analyst mapping checksum mismatch")
+        annotations.validate(config.get("mapping"))
+        with duckdb.connect(str(root / "case.duckdb"), read_only=True) as db:
+            rows = db.execute("""SELECT event_id, host, source, kind, object FROM events
+                                 WHERE event_id IN (SELECT event_id FROM citations)""").fetchall()
+        events = [dict(zip(("event_id", "host", "source", "kind", "object"), row)) for row in rows]
+        annotations.check(read(root / "findings.json"), events, config["mapping"])
     channel_check(root, manifest)
     return manifest
 
@@ -86,6 +97,8 @@ def summary(meta, findings, events):
         lines += ["", f"Source · {origin['title']}", "", origin["description"], "",
                   origin["url"], "", "SHA-256 · " + origin["sha256"]]
     lines += ["", "## Reconstruction", ""]
+    if "mapping_sha256" in meta["config"]:
+        lines += ["Analyst mapping SHA-256 · " + meta["config"]["mapping_sha256"], ""]
     if not findings:
         lines += ["The observations are available for inspection. No supported action was inferred.", ""]
     for f in findings:
@@ -97,6 +110,8 @@ def summary(meta, findings, events):
                   f["rationale"], "", "Evidence " + ", ".join(refs[i] for i in f["event_ids"])]
         if f["conflicts"]:
             lines.append("Conflicts " + ", ".join(refs[i] for i in f["conflicts"]))
+        if f.get("technique"):
+            lines += ["", f"Analyst attribution · {f['technique']} · {f['technique_rule']}"]
         lines.append("")
     lines += ["## Limitations", "", *meta["limitations"], "",
               "Only supported event types contribute to findings. Unknown times and unresolved "
@@ -104,7 +119,7 @@ def summary(meta, findings, events):
     return "\n".join(lines)
 
 
-def reconstruct(case: Path, out: Path, omit=(), *, launch_rule=launches.RULE_VERSION) -> dict:
+def reconstruct(case: Path, out: Path, omit=(), *, launch_rule=launches.RULE_VERSION, mapping=None) -> dict:
     if launch_rule not in LAUNCH_RULES:
         raise ValueError(f"Unknown launch rule: {launch_rule}")
     engine = LAUNCH_RULES[launch_rule]
@@ -131,6 +146,9 @@ def reconstruct(case: Path, out: Path, omit=(), *, launch_rule=launches.RULE_VER
     config = {"rules": RULE_VERSION, "window_seconds": WINDOW_SECONDS, "omit": sorted(set(omit)),
               "launch_rules": engine.RULE_VERSION, "launch_window_seconds": engine.WINDOW_SECONDS,
               "clock_offsets_ms": {e["evidence_id"]: e["clock_offset_ms"] for e in evidence}}
+    if mapping is not None:
+        findings = annotations.annotate(findings, events, mapping)
+        config.update(mapping=mapping, mapping_sha256=fingerprint(mapping))
     times = [e["utc"] for e in events if e["utc"]]
     meta = {
         "run_id": uuid4().hex[:12], "case_id": data["case_id"], "title": data["title"],

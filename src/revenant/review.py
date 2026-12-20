@@ -205,6 +205,9 @@ def review(run: Path, out: Path, *, truth: Path | None = None) -> dict:
                   f"{_text(f['assessment'])} · Rule {_text(f['rule_version'])}", "",
                   f"Finding {_text(key)}" + (f" · Matched action {_text(matches[key])}" if key in matches else ""),
                   "", _text(f["rationale"]), ""]
+        if f.get("technique_rule"):
+            lines += [f"Analyst attribution · {_text(f['technique'])} · {_text(f['technique_rule'])}",
+                      "", _text(f["technique_rationale"]), ""]
         for relation, label in (("event_ids", "Support"), ("conflicts", "Conflict")):
             lines.extend(f"- {label} · {refs[event]}" for event in f[relation])
         lines.append("")
@@ -212,6 +215,8 @@ def review(run: Path, out: Path, *, truth: Path | None = None) -> dict:
               "", "Compare the timeline and findings SHA-256 values across repeated reconstructions.", "",
               f"- Input manifest · {meta['input_id']}", f"- Configuration · {meta['config_sha256']}",
               f"- Run manifest · {meta['manifest_sha256']}"]
+    if "mapping_sha256" in meta["config"]:
+        lines.append(f"- Analyst mapping · {meta['config']['mapping_sha256']}")
     for name in ("timeline.csv", "findings.json", "custody.jsonl"):
         lines.append(f"- {name} · {meta['outputs'][name]}")
     for item in evidence.values():
