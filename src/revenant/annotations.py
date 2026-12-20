@@ -111,6 +111,10 @@ def annotate(findings, events, mapping: dict) -> list[dict]:
 
 def check(findings, events, mapping):
     """Verify the entire attribution set, including omissions, against frozen citations."""
+    if mapping is None:
+        if any(_ANNOTATION.intersection(finding) for finding in findings):
+            raise ValueError("Analyst attributions require a frozen mapping")
+        return
     stripped = [{k: v for k, v in finding.items() if k not in _ANNOTATION} for finding in findings]
     if annotate(stripped, events, mapping) != findings:
         raise ValueError("Analyst attributions disagree with the mapping and cited records")

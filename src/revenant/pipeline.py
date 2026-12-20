@@ -62,6 +62,7 @@ def verify(root: Path) -> dict:
         if digest(root / name) != manifest["outputs"][name]:
             raise ValueError(f"Output SHA-256 mismatch: {name}")
     config = manifest["config"]
+    events = []
     if "mapping" in config or "mapping_sha256" in config:
         if (fingerprint(config) != manifest["config_sha256"]
                 or fingerprint(config.get("mapping")) != config.get("mapping_sha256")):
@@ -71,7 +72,7 @@ def verify(root: Path) -> dict:
             rows = db.execute("""SELECT event_id, host, source, kind, object FROM events
                                  WHERE event_id IN (SELECT event_id FROM citations)""").fetchall()
         events = [dict(zip(("event_id", "host", "source", "kind", "object"), row)) for row in rows]
-        annotations.check(read(root / "findings.json"), events, config["mapping"])
+    annotations.check(read(root / "findings.json"), events, config.get("mapping"))
     channel_check(root, manifest)
     return manifest
 

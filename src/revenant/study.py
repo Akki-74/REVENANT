@@ -1,13 +1,14 @@
 """Reconstruct all sessions and omissions before opening the first action diary."""
 
 from functools import partial
+from hashlib import sha256
 from pathlib import Path
 import tempfile
 
 from . import protocol
 from .benchmark import aggregate
 from .datasets import westminster as study
-from .pipeline import canonical, digest, fingerprint, read, reconstruct, verify, write
+from .pipeline import canonical, fingerprint, read, reconstruct, verify, write
 from .scoring import evaluate, latest, parse_truth, score
 
 ID = "westminster-launches-v1"
@@ -258,36 +259,40 @@ def _same_pair(meta, original, result, before, *, retrospective=False):
         raise ValueError("Paired runs require identical inputs, observations and labels")
 
 
-def _verified_score(folder, slug, meta, summary, labels, *, retrospective=False):
+def _verified_score(folder, slug, meta, summary, labels):
     result = latest(folder / "run", meta)
+    raw = labels.read_bytes()
     if (meta["case_id"] != "PUBLIC-" + slug.upper()
             or not result or result.get("timing") != "interval"
             or _summary(slug, meta, result) != summary
-            or digest(labels) != result["truth_sha256"]
+            or sha256(raw).hexdigest() != result["truth_sha256"]
             or meta["provenance"] != [study.reference(slug, k) for k in ("security", "prefetch")]):
         raise ValueError(f"Benchmark evaluation mismatch in {slug}")
-    if retrospective:
-        truth = parse_truth(labels.read_bytes())
-        expected = evaluate(read(folder / "run" / "findings.json"), truth)
-        if any(result.get(key) != value for key, value in expected.items() if key != "comparisons"):
-            raise ValueError(f"Retrospective match mismatch in {slug}")
+    truth = parse_truth(raw)
+    expected = evaluate(read(folder / "run" / "findings.json"), truth)
+    if any(key not in result or result[key] != value for key, value in expected.items() if key != "comparisons"):
+        raise ValueError(f"Benchmark match mismatch in {slug}")
     for comparison in result["comparisons"]:
         source = comparison["omitted"]
         if source not in FAMILIES:
             raise ValueError("Unexpected benchmark source")
-        other = verify(folder / f"without-{source}")
+        path = folder / f"without-{source}"
+        other = verify(path)
         if (other["run_id"] != comparison["run_id"] or other["input_id"] != meta["input_id"]
+                or other["case_id"] != meta["case_id"]
                 or other["omitted"] != [source] or other["versions"] != meta["versions"]
                 or other["config"] != {**meta["config"], "omit": [source]}):
             raise ValueError(f"Source comparison mismatch in {slug}")
-        if retrospective:
-            reduced = evaluate(read(folder / f"without-{source}" / "findings.json"), truth)
-            if (comparison["matched"] != reduced["matched"]
-                    or comparison["false_positives"] != len(reduced["false_positives"])
-                    or comparison["unresolved"] != len(reduced["unresolved"])
-                    or comparison["lost_actions"] != sorted(set(reduced["missed"]) - set(result["missed"]))
-                    or comparison["gained_actions"] != sorted(set(result["missed"]) - set(reduced["missed"]))):
-                raise ValueError(f"Retrospective source score mismatch in {slug}")
+        findings = read(path / "findings.json")
+        reduced = evaluate(findings, truth)
+        claims = [f"{f['action']} ({f['object']})" for f in findings if f["assessment"] == "unresolved"]
+        if (comparison["matched"] != reduced["matched"] or comparison["same_second"] != reduced["same_second"]
+                or comparison["false_positives"] != len(reduced["false_positives"])
+                or comparison["unresolved"] != len(reduced["unresolved"])
+                or comparison.get("unresolved_claims") != claims
+                or comparison["lost_actions"] != sorted(set(reduced["missed"]) - set(result["missed"]))
+                or comparison["gained_actions"] != sorted(set(result["missed"]) - set(reduced["missed"]))):
+            raise ValueError(f"Benchmark source score mismatch in {slug}")
     return result
 
 
@@ -317,11 +322,11 @@ def verified_report(library: Path, config, cases):
         summary = config["summaries"][slug].copy()
         old_summary = summary.pop("baseline", None) if paired else None
         labels = folder / "actions.csv"
-        result = _verified_score(folder, slug, meta, summary, labels, retrospective=retrospective)
+        result = _verified_score(folder, slug, meta, summary, labels)
         if paired:
             old = folder / "baseline"
             original = verify(old / "run")
-            before = _verified_score(old, slug, original, old_summary, labels, retrospective=retrospective)
+            before = _verified_score(old, slug, original, old_summary, labels)
             _same_pair(meta, original, result, before, retrospective=retrospective)
             baseline.append(_entry(slug, original, before))
         entries.append(_entry(slug, meta, result))

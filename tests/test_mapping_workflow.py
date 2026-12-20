@@ -71,6 +71,23 @@ def test_recheck_uses_frozen_citations_even_when_checksums_are_rewritten(tmp_pat
         verify(folder)
 
 
+@pytest.mark.parametrize("field", ["technique", "technique_rule", "technique_rationale"])
+def test_unmapped_run_rejects_attribution_even_with_consistent_checksums(tmp_path, field):
+    folder = tmp_path / "run"
+    meta = reconstruct(CASE, folder)
+    path = folder / "findings.json"
+    findings = read(path)
+    findings[0][field] = "T0000"
+    path.write_text(json.dumps(findings))
+    meta["outputs"][path.name] = digest(path)
+    del meta["manifest_sha256"]
+    meta["manifest_sha256"] = fingerprint(meta)
+    (folder / MANIFEST).write_text(json.dumps(meta))
+    with pytest.raises(ValueError, match="require a frozen mapping"):
+        score(folder, TRUTH)
+    assert not (folder / "evaluations").exists()
+
+
 def test_reject_mapping_alias_before_parsing_any_diary(tmp_path, capsys):
     out = tmp_path / "bad"
     subfolder = tmp_path / "subfolder"

@@ -9,7 +9,7 @@ import pytest
 from revenant import study
 from revenant.api import create_app
 from revenant.datasets import westminster as data
-from revenant.pipeline import read, verify
+from revenant.pipeline import fingerprint, read, verify
 
 
 def test_retrospective_refuses_other_populations_and_rule_drift(tmp_path, monkeypatch):
@@ -51,6 +51,24 @@ def _diary(slug, day):
         start = "01" if slug == "s8" else "00"
         rows += [(task, "start", f"{minute}:{start}Z", "begin"), (task, "end", f"{minute}:05Z", "end")]
     return _csv(rows)
+
+
+def _check_replay_with_rewritten_scores(folder):
+    # Recompute both digests while preserving counts. Only a replay can catch the change.
+    meta = verify(folder / "run")
+    for error in ("match mismatch", "source score mismatch"):
+        result = study.latest(folder / "run", meta)
+        if error == "match mismatch":
+            result["matches"][0]["finding_id"] = "different-finding"
+        else:
+            row = next(c for c in result["comparisons"] if c["omitted"] == "windows")
+            row["unresolved_claims"][0] = "application_launch (different.exe)"
+        file = folder / "run/evaluations" / f"z-{fingerprint(result)}.json"
+        file.write_text(json.dumps(result))
+        summary = study._summary("s2", meta, result)
+        with pytest.raises(ValueError, match=error):
+            study._verified_score(folder, "s2", meta, summary, folder / "actions.csv")
+        file.unlink()
 
 
 def test_both_rules_freeze_before_labels_and_replay_through_dashboard(tmp_path, monkeypatch):
@@ -109,6 +127,7 @@ def test_both_rules_freeze_before_labels_and_replay_through_dashboard(tmp_path, 
         assert current["input_id"] == previous["input_id"]
         assert current["outputs"]["timeline.csv"] == previous["outputs"]["timeline.csv"]
     create_app(library=out)
+    _check_replay_with_rewritten_scores(out / "s2")
     (out / "s8/baseline/without-windows/findings.json").write_text("[]")
     with pytest.raises(ValueError, match="SHA-256"):
         create_app(library=out)
