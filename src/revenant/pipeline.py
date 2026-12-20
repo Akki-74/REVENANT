@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import duckdb
 
-from . import __version__, intent, launches
+from . import __version__, episodes, intent, launches
 from .correlation import RULE_VERSION, WINDOW_SECONDS, correlate
 from .intake import custody_entries, load_case
 from .store import build_db, canonical, csv_text
@@ -18,7 +18,7 @@ from .store import build_db, canonical, csv_text
 OUTPUTS = ("case.duckdb", "events.parquet", "findings.json", "timeline.csv", "summary.md",
            "custody.jsonl", "rejections.jsonl")
 MANIFEST = "run-manifest.json"
-LAUNCH_RULES = {module.RULE_VERSION: module for module in (launches, intent)}
+LAUNCH_RULES = {module.RULE_VERSION: module for module in (launches, intent, episodes)}
 
 
 def write(path: Path, text: str):

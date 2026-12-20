@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from . import lab
 from .datasets import DATASETS
 from .datasets.westminster import HOLDOUT, PAIRED, SESSIONS
-from .study import HOLDOUT_ID, PAIRED_ID, ID as STUDY_ID, verified_report
+from .study import HOLDOUT_ID, PAIRED_ID, RETROSPECTIVE, RETROSPECTIVE_ID, ID as STUDY_ID, verified_report
 from .pipeline import channel_check, read, verify
 from .scoring import latest
 from .store import csv_text, query
@@ -54,9 +54,9 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
         active = config["active"]
         names = config["cases"]
         study_id = config.get("study")
-        is_study = study_id in (STUDY_ID, HOLDOUT_ID, PAIRED_ID)
+        is_study = study_id in (STUDY_ID, HOLDOUT_ID, PAIRED_ID, RETROSPECTIVE_ID)
         allowed = {STUDY_ID: SESSIONS, HOLDOUT_ID: HOLDOUT, PAIRED_ID: PAIRED,
-                   lab.ID: lab.PROFILES, None: DATASETS}.get(study_id, ())
+                   RETROSPECTIVE_ID: RETROSPECTIVE, lab.ID: lab.PROFILES, None: DATASETS}.get(study_id, ())
         if (not isinstance(names, list) or any(s not in allowed for s in names)
                 or active not in names or len(set(names)) != len(names)):
             raise ValueError("Invalid public case catalog")

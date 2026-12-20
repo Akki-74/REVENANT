@@ -1,0 +1,43 @@
+{
+  "benchmark_sha256": "52debf8cefed73adeb95998884abfd8fa4db4108836812afdeede93d53be2140",
+  "episode-1": {
+    "f1": 0.9444444444444444,
+    "false_positives": 2,
+    "matched": 34,
+    "missed": 2,
+    "precision": 0.9444444444444444,
+    "predicted": 36,
+    "recall": 0.9444444444444444,
+    "recovery": null,
+    "same_second": null,
+    "total": 36,
+    "unresolved": 59
+  },
+  "intent-1": {
+    "f1": 0.9066666666666666,
+    "false_positives": 5,
+    "matched": 34,
+    "missed": 2,
+    "precision": 0.8717948717948718,
+    "predicted": 39,
+    "recall": 0.9444444444444444,
+    "recovery": null,
+    "same_second": null,
+    "total": 36,
+    "unresolved": 59
+  },
+  "sessions_sha256": {
+    "s1": "f3a5e02094688477055788cd71c7ba62faff976737d85a3fb8bb1ab232d865a0",
+    "s2": "eb1ec938179ecde2ff9a8ac2f347200253a790853137afad532376464c5d50f7",
+    "s3": "686bd29ffacdd3fb381ad6298c176bef137d48ac3dbc034428e32297e540f8ae",
+    "s4-r1": "bf816b1fa9e1b606d7fcf4eaeed7f4ef98ee4bfb8408f40037252f3a3a91a6ac",
+    "s4-r2": "26915c445304b656104824f79410d1bd5cdff0a54d9d63fb3790f3b065bf5052",
+    "s4-r3": "1b7292e924125af1f76dada4a527cec062d650feff2899c943b08ef035ebd421",
+    "s5": "f2057b49136146abb3cff1a50e9746eff608ca462fc377ec01cbcacf9c4bf4e4",
+    "s7-r1": "3495a8af76d53b94b02294f1570e2be7a71b4d3ae6a0b5d01db219f0f6c060be",
+    "s7-r2": "7bb0e6a5cdf06740bebd2f739ecbd70b1839b9494cdbf8d1ebc8b61854c6f3aa",
+    "s7-r3": "ef334fd25c29fbc0b2e7097a2d9cb93516d6ade9acb6c3ef0f30cca67ae2705a",
+    "s8": "6f17fa925c3d8ec3d6d6eae8166d5745704b27c37fe72841497baf0651bf2523",
+    "s9": "dc8a0fc8da1a04c44229b22c3f75661b63529e421746761859af59da48a8dedd"
+  }
+}

@@ -27,7 +27,7 @@ def arguments():
         cmd.add_argument("--case", type=Path, required=True, help="Input manifest.json")
         cmd.add_argument("--out", type=Path, required=True, help="New output directory")
         cmd.add_argument("--launch-rule", choices=LAUNCH_RULES, default="intent-1",
-                         help="Conservative launch candidates (default) or legacy execution rule")
+                         help="Use intent-1 (default), legacy launch-1 or experimental episode-1")
     check = commands.add_parser("verify", help="Verify a run manifest and all frozen artifacts")
     score = commands.add_parser("score", help="Evaluate frozen findings against a separate answer key")
     score.add_argument("--against", type=Path, action="append", default=[], help="Reduced run for comparison")
@@ -56,6 +56,8 @@ def arguments():
     population.add_argument("--session", choices=SESSIONS, action="append", help="Select development sessions")
     population.add_argument("--holdout", action="store_true", help="Evaluate both predeclared unused sessions")
     population.add_argument("--paired", action="store_true", help="Compare launch-1 and intent-1 on S1, S3 and S5")
+    population.add_argument("--retrospective", action="store_true",
+                            help="Compare intent-1 and episode-1 across all 12 previously examined sessions")
     benchmark.add_argument("--download", action="store_true", help="Fetch missing pinned public CSVs via HTTPS")
     collect = commands.add_parser("collect-lab", help="Collect four controlled loopback sessions on this machine")
     collect.add_argument("--out", type=Path, required=True, help="Fresh capture directory")
@@ -141,9 +143,9 @@ def main(argv=None):
         elif args.command == "benchmark":
             from .study import build
             result = build(args.out, args.cache, args.session, args.download,
-                           holdout=args.holdout, paired=args.paired)
+                           holdout=args.holdout, paired=args.paired, retrospective=args.retrospective)
             print(json.dumps({"case_count": result["case_count"], "timing": result["timing"],
-                              **({"baseline": result["baseline"]["overall"]} if args.paired else {}),
+                              **({"baseline": result["baseline"]["overall"]} if "baseline" in result else {}),
                               "overall": result["overall"]}, indent=2))
         elif args.command == "collect-lab":
             from .lab import capture

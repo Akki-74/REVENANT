@@ -29,6 +29,25 @@ def snapshot(root):
             "sessions": rows}
 
 
+def retrospective_snapshot(root):
+    result = snapshot(root)
+    return {"benchmark_sha256": result["benchmark_sha256"], "episode-1": result["overall"],
+            "intent-1": result["legacy"],
+            "sessions_sha256": {slug: fingerprint(row) for slug, row in result["sessions"].items()}}
+
+
+def test_retrospective_replay(tmp_path):
+    cache = ROOT / "cases" / "source-cache"
+    populations = (westminster.PINS, westminster.HOLDOUT_PINS, westminster.PAIRED_PINS)
+    if not all((cache / item["sha256"]).is_file() for pins in populations
+               for group in pins.values() for item in group.values()):
+        pytest.skip("Optional Westminster inputs not cached")
+    out = tmp_path / "retrospective"
+    study.build(out, cache, retrospective=True)
+    assert retrospective_snapshot(out) == read(ROOT / "validation/v1/retrospective.json")
+    create_app(library=out)
+
+
 @pytest.mark.parametrize("population", ["paired", "lab"])
 def test_v05_replay(tmp_path, population):
     out = tmp_path / population
