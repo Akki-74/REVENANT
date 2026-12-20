@@ -100,6 +100,7 @@ export interface BenchmarkCase {
 }
 export interface Benchmark extends Timing {
   case_count: number
+  baseline?: Benchmark
   study_note?: string
   controls?: {total:number, false_saves:number, unresolved:number}
   by_action?: Record<string,{total:number, matched:number, same_second:number}>
@@ -196,6 +197,25 @@ export function captureLocation(kind:CaseData['kind'], hosts:string[]) {
 
 export function benchmarkCase(data: Pick<CaseData,'case_id'|'benchmark'>) {
   return data.benchmark?.cases.find(entry=>entry.case_id === data.case_id)
+}
+
+export function pairedBaseline(report:Benchmark, session:BenchmarkCase) {
+  const baseline = report.baseline
+  if (!baseline || report.timing !== baseline.timing || report.case_count !== baseline.case_count ||
+      report.overall.total !== baseline.overall.total) return
+  const cases = new Map(baseline.cases.map(c=>[c.case_id,c]))
+  if (cases.size !== report.case_count || !report.cases.every(c=>{
+    const before = cases.get(c.case_id)
+    return before?.session_id === c.session_id && before.metrics.total === c.metrics.total
+  })) return
+  const before = cases.get(session.case_id)
+  if (before) return {session:before.metrics, overall:baseline.overall}
+}
+
+export function scoreChange(before:number|null, after:number|null, rate=false) {
+  if (before === null || after === null) return 'N/A'
+  const change = rate ? Number(((after-before)*100).toFixed(2)) : after-before
+  return (change>0?'+':'')+change+(rate?' pp':'')
 }
 
 export function percentage(value:number|null) {

@@ -27,6 +27,16 @@
 .score-rates progress { display:block; width:100%; height:7px; margin:10px 0; accent-color:var(--mint) }
 .score-caption { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .score-caption span { color:var(--mint) }
+.launch-comparison p { margin-top:9px; max-width:100ch; line-height:1.55; color:var(--muted) }
+.launch-comparison code { color:var(--mint) }
+.launch-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:16px 28px; margin:18px 0 12px }
+.launch-tables table { margin:0; font-size:12px; white-space:normal }
+.launch-tables caption { text-align:left; margin-bottom:9px; font-size:13px; font-weight:560 }
+.launch-tables th,.launch-tables td { padding:7px clamp(4px,1vw,12px) }
+.launch-tables :is(td,th:not(:first-child)) { text-align:right }
+.launch-tables td:nth-child(2) { color:var(--muted) }
+.launch-tables :is(td,th):nth-child(3) { background:var(--wash); color:var(--mint); font-weight:550 }
+.launch-tables .changed { font-weight:650 }
 @media (max-width:570px) {
   .benchmark .stats { gap:16px; padding:16px }
   .benchmark .stats b { font-size:22px }

@@ -1,5 +1,5 @@
-import {ArrowRight, ChartColumn, Download, FileCheck, Layers} from 'lucide-react'
-import {caseLink, caseURL, clock, date, elapsedMs, label, percentage, provenanceLink, referenceTimestamp, secondDifference, timingCaption, useJSON} from './model'
+import {ArrowRight, ChartColumn, Download, FileCheck, GitCompareArrows, Layers} from 'lucide-react'
+import {caseLink, caseURL, clock, date, elapsedMs, label, pairedBaseline, percentage, provenanceLink, referenceTimestamp, scoreChange, secondDifference, timingCaption, useJSON} from './model'
 import type {Benchmark, BenchmarkCase, CaseData, Catalog, Metrics} from './model'
 import './benchmark.css'
 
@@ -23,6 +23,45 @@ function Scores({metrics:m}:{metrics:Metrics}) {
   return <><td>{m.matched} / {m.total}</td><td>{m.false_positives}</td><td>{m.missed}</td><td>{m.unresolved}</td>
     <td>{percentage(m.precision)}</td><td>{percentage(m.recall)}</td><td>{percentage(m.f1)}</td>
     {m.same_second!==null && <td>{m.same_second} / {m.total} · {percentage(m.recovery)}</td>}</>
+}
+
+const launchMeasures = [
+  ['matched','Matches',false], ['false_positives','False positives',false],
+  ['missed','Missed',false], ['unresolved','Unresolved',false],
+  ['precision','Precision',true], ['recall','Recall',true], ['f1','F1',true],
+] as const
+
+function RuleScores({scope,before,after}:{scope:string,before:Metrics,after:Metrics}) {
+  return <table>
+    <caption>{scope} <span className="muted">· {after.total} {after.total===1?'label':'labels'}</span></caption>
+    <thead><tr>
+      <th scope="col">Measure</th><th scope="col" className="mono">launch-1</th>
+      <th scope="col" className="mono">intent-1</th><th scope="col">Change</th>
+    </tr></thead>
+    <tbody>{launchMeasures.map(([key,name,rate])=>{
+      const change = scoreChange(before[key],after[key],rate)
+      return <tr key={key}>
+        <th scope="row">{name}</th>
+        <td>{rate ? percentage(before[key]) : before[key]}</td>
+        <td>{rate ? percentage(after[key]) : after[key]}</td>
+        <td className={/^[+-]/.test(change)?'changed':'muted'}>{change}</td>
+      </tr>
+    })}</tbody>
+  </table>
+}
+
+function LaunchComparison({report,session}:{report:Benchmark,session:BenchmarkCase}) {
+  const baseline = pairedBaseline(report,session)
+  if (!baseline) return null
+  return <section className="inset launch-comparison" aria-labelledby="launch-comparison-title">
+    <h2 id="launch-comparison-title"><GitCompareArrows size={17}/>Launch rule comparison</h2>
+    <p>Both rules use the same evidence and labels. The new rule, <code>intent-1</code>, leaves a launch unresolved when only Prefetch records execution or when several shell starts for the same program share a second on one host. A process start alone cannot establish user intent.</p>
+    <div className="launch-tables">
+      <RuleScores scope={'Current session · '+session.session_id} before={baseline.session} after={session.metrics}/>
+      <RuleScores scope="All sessions" before={baseline.overall} after={report.overall}/>
+    </div>
+    <small>Change compares intent-1 with launch-1. Rate changes use percentage points (pp). Unresolved findings stay outside the prediction count.</small>
+  </section>
 }
 
 function FindingLink({id}:{id:string}) {
@@ -144,6 +183,7 @@ export function BenchmarkView({report,session,data}:{
         <span className="mono muted">{session.session_id} · {session.sources.map(label).join(' + ')}</span>
       </div>
       <Rates metrics={session.metrics}/>
+      <LaunchComparison report={report} session={session}/>
       <div className="inset score-method">
         {session.scope && <p>{session.scope}</p>}
         <p>Label source · {source ? <a className="text-btn" href={source} target="_blank" rel="noreferrer">View original labels at {new URL(source).hostname}</a> : session.label_source}</p>

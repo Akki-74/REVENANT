@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {elapsedMs} from '../src/model.ts'
+import {elapsedMs, pairedBaseline, scoreChange} from '../src/model.ts'
 import {availableLayers, benchmarkCase, captureLocation, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, referenceTimestamp, replayWindow, searchParams, secondDifference, timingCaption} from '../src/model.ts'
 
 test('elapsed time retains microseconds even across UTC second and date boundaries', () => {
@@ -55,6 +55,30 @@ test('evaluation distinguishes empty denominators from zero and fractional score
   assert.equal(percentage(0),'0%')
   assert.equal(percentage(2/3),'66.67%')
   assert.equal(percentage(1),'100%')
+})
+
+test('launch comparison requires matching populations and follows case identity across reordered reports', () => {
+  const a = {case_id:'A',session_id:'A1',metrics:{total:2,matched:1}}
+  const b = {case_id:'B',session_id:'B1',metrics:{total:3,matched:3}}
+  const report = {timing:'interval',case_count:2,overall:{total:5},cases:[a,b]}
+  const original = {...a,metrics:{total:2,matched:2}}
+  const baseline = {...report,cases:[b,original]}
+  assert.deepEqual(pairedBaseline({...report,baseline},a),{session:original.metrics,overall:baseline.overall})
+  assert.equal(pairedBaseline(report,a),undefined)
+  for (const change of [{timing:'point'},{case_count:3},{overall:{total:6}},
+    {cases:[a,a]},{cases:[a,{...b,session_id:'B2'}]},{cases:[a,{...b,metrics:{total:4}}]}]) {
+    assert.equal(pairedBaseline({...report,baseline:{...baseline,...change}},a),undefined)
+  }
+})
+
+test('rule changes use signed counts and percentage points with undefined rates left unscored', () => {
+  assert.equal(scoreChange(5,2),'-3')
+  assert.equal(scoreChange(1,3),'+2')
+  assert.equal(scoreChange(3/7,3/4,true),'+32.14 pp')
+  assert.equal(scoreChange(0.25,0,true),'-25 pp')
+  assert.equal(scoreChange(1,1,true),'0 pp')
+  assert.equal(scoreChange(null,0,true),'N/A')
+  assert.equal(scoreChange(0,null,true),'N/A')
 })
 
 test('replay keeps the selected finding visible when jumping across 537 findings', () => {
