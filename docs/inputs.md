@@ -19,6 +19,13 @@ Use a UTF-8 JSON object with a nonempty `case_id`, `title`, and `evidence` array
 | `format` | `jsonl` by default, or `csv` |
 | `profile` | `canonical` by default, or one of the projections below |
 | `snapshot_at` | Optional ISO image acquisition timestamp for the `volatility` profile |
+| `collection_window` | Optional object with zoned ISO `start` and `end` timestamps for collection. Older events stay visible. |
+
+Use the top-level `unavailable` array to describe a host and source family
+that was never collected. Each row needs `host`, `source` and `reason`, for
+example `{"host":"WS01","source":"memory","reason":"No snapshot collected"}`.
+An evidence item for the same host and family conflicts with this declaration.
+Run-time omissions and verified exports with zero matching records remain separate.
 
 To record the checksum and size of a prepared export in PowerShell, use these read-only commands.
 
@@ -84,6 +91,12 @@ Choose a profile when the export already contains the following fields. These ma
 | `plaso` | Disk | `display_name`, `timestamp_desc`, `timestamp` (integer Unix microseconds). Produces `disk_artifact` with the original timestamp meaning. |
 | `volatility` | Memory | `PID`, `ImageFileName`. Produces `process_snapshot` at `snapshot_at`. Without that timestamp it remains undated, even if the row includes a creation time. |
 | `flow` | Network | `uid`, `id.orig_h`, `id.resp_h`, `ts` (Unix seconds, fractional to microseconds). Produces `flow`. Use a decimal string for `ts` to retain trailing zeroes. |
+
+For a structured Plaso export, the optional `artifact_type` field identifies
+`registry`, `userassist`, `shellbags`, `ntfs`, `prefetch`, `amcache` or `shimcache`.
+The last two produce inventory observations. An inventory entry alone cannot
+establish an execution. The importer retains unknown families as generic
+disk artifacts and preserves the native timestamp description.
 
 ### Flow address history
 

@@ -176,6 +176,12 @@ def _prepare(root: Path, entry: dict, omit: set[str]) -> tuple[dict, bytes | Non
     _text(entry, "collector")
     collected, _ = _iso(_text(entry, "collected_at"))
     _validate_transfers(entry, collected)
+    if "collection_window" in entry:
+        window = entry["collection_window"]
+        if not isinstance(window, dict) or set(window) != {"start", "end"}:
+            raise ValueError("collection_window requires start and end")
+        if _iso(window["start"])[0] > _iso(window["end"])[0]:
+            raise ValueError("collection_window ends before it starts")
     if entry.get("snapshot_at") is not None:
         _iso(entry["snapshot_at"])
     offset = entry.get("clock_offset_ms", 0)
@@ -249,6 +255,9 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         raise ValueError("Invalid case kind")
     if not isinstance(limitations, list) or not all(isinstance(x, str) for x in limitations):
         raise ValueError("Expected a list of limitations")
+    unavailable = manifest.get("unavailable", [])
+    if not isinstance(unavailable, list):
+        raise ValueError("Expected an array of unavailable sources")
     if not isinstance(provenance, list) or (kind == "public" and not provenance):
         raise ValueError("Expected source metadata for public case")
     for reference in provenance:
@@ -276,6 +285,18 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         except (OSError, ValueError, RuntimeError) as exc:
             raise ValueError(f"{key}: {exc}") from exc
 
+    coverage = {(item["host"], item["source"]) for item, _, _ in prepared.values()}
+    for gap in unavailable:
+        if not isinstance(gap, dict) or set(gap) != {"host", "source", "reason"}:
+            raise ValueError("Unavailable source requires host, source and reason")
+        host, source = _text(gap, "host"), _text(gap, "source")
+        if source not in SOURCES or (host, source) in coverage:
+            raise ValueError("Unknown or contradictory unavailable source")
+        coverage.add((host, source))
+        limitations.append(f"Unavailable · {host} · {source} · {_text(gap, 'reason')}")
+    for item, _, _ in prepared.values():
+        if window := item.get("collection_window"):
+            limitations.append(f"Collection window · {item['evidence_id']} · {window['start']} to {window['end']}")
     events, rejections = [], []
     for key, (item, data, history) in prepared.items():
         if data is None:
@@ -302,6 +323,6 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from exc
     events.sort(key=lambda e: (e["utc"] is None, e["utc"], e["event_id"]))
-    return {"case_id": case_id, "title": title, "kind": kind, "provenance": provenance,
+    return {"case_id": case_id, "title": title, "kind": kind, "provenance": provenance, "unavailable": unavailable,
             "limitations": limitations, "evidence": [p[0] for p in prepared.values()],
             "events": events, "rejections": rejections}

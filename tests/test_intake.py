@@ -174,3 +174,37 @@ def test_csv_round_trip_including_multiline_and_invalid_row(tmp_path):
     assert case["events"][0]["details"] == ROW["details"]
     assert case["events"][0]["locator"] == "line:3"
     assert case["rejections"][0]["locator"] == "line:4"
+
+
+def test_coverage_is_distinct_from_omissions_and_never_filters_older_records(tmp_path):
+    window = {"start": "2026-09-10T10:00:00+01:00", "end": "2026-09-10T09:01:00Z"}
+    item = evidence(tmp_path, jsonl(ROW), collection_window=window)
+    path = manifest(tmp_path, item)
+    data = json.loads(path.read_text())
+    gap = {"host": "WS01", "source": "memory", "reason": "No snapshot collected"}
+    data["unavailable"] = [gap]
+    path.write_text(json.dumps(data))
+    case = intake.load_case(path)
+    assert case["unavailable"] == [gap] and len(case["events"]) == 1
+    assert "No snapshot collected" in case["limitations"][0]
+    assert window["start"] in case["limitations"][1]
+    gap["source"] = "windows"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="contradictory"):
+        intake.load_case(path, {"windows"})
+    window["end"] = "2026-09-10T08:59:00Z"
+    with pytest.raises(ValueError, match="ends before"):
+        intake.load_case(manifest(tmp_path, item))
+
+
+def test_program_inventory_never_becomes_execution(tmp_path):
+    from revenant.pipeline import read, reconstruct
+    from revenant.store import query
+
+    rows = jsonl(*({"timestamp": 1000000, "display_name": "editor.exe", "artifact_type": kind,
+                    "timestamp_desc": "Registry entry updated"} for kind in ("Amcache", "Shimcache")))
+    item = evidence(tmp_path, rows, profile="plaso", source="disk")
+    out = tmp_path / "run"
+    reconstruct(manifest(tmp_path, item), out, launch_rule="intent-1")
+    assert {r["kind"] for r in query(out)["items"]} == {"amcache_inventory", "shimcache_inventory"}
+    assert read(out / "findings.json") == []

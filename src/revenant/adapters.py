@@ -151,6 +151,13 @@ def adapt(row: dict, item: dict) -> dict:
     elif profile == "plaso":
         result.update(kind="disk_artifact", object=_required(row, "display_name"),
                       timestamp=row.get("timestamp"), time_meaning=_required(row, "timestamp_desc"))
+        # Preserve the supplied artifact family without upgrading an inventory
+        # entry, navigation record or file timestamp into an execution claim.
+        family = row.get("artifact_type")
+        if family:
+            family = _required(row, "artifact_type").casefold()
+            if family in {"registry", "userassist", "shellbags", "ntfs", "prefetch", "amcache", "shimcache"}:
+                result["kind"] = family + ("_inventory" if family in {"amcache", "shimcache"} else "_artifact")
     elif profile == "volatility":
         pid = str(row.get("PID"))
         if not pid.isdecimal():

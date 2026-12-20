@@ -135,6 +135,7 @@ def reconstruct(case: Path, out: Path, omit=(), *, launch_rule=launches.RULE_VER
     meta = {
         "run_id": uuid4().hex[:12], "case_id": data["case_id"], "title": data["title"],
         "kind": data["kind"], "provenance": data["provenance"], "limitations": data["limitations"],
+        "unavailable": data["unavailable"],
         "created_at": began, "versions": {"revenant": __version__, "python": platform.python_version(),
                                            "duckdb": duckdb.__version__},
         "input_id": input_id, "config": config, "config_sha256": fingerprint(config), "omitted": config["omit"],
