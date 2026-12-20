@@ -21,13 +21,27 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_text(encoding="utf-8"
 SESSIONS = tuple(PINS)
 HOLDOUT_PINS = json.loads(Path(__file__).with_name("holdout.json").read_text(encoding="utf-8"))
 HOLDOUT = tuple(PLAN["westminster"])
+PAIRED_PINS = json.loads(Path(__file__).with_name("paired.json").read_bytes())
+PAIRED_TASKS = {
+    "s1": {"A01": "msedge.exe", "A10": "chromesetup.exe", "A11": "winrar installer",
+           "A12": "vlc installer", "A13": "reader installer", "A14": "zoom installer",
+           "A15": "notepad++ installer"},
+    "s3": {"A01": "explorer.exe"},
+    "s5": {"A01": "explorer.exe"},
+}
+PAIRED = tuple(PAIRED_TASKS)
 HOST = "WIN11-LAB"
 BASELINE = ("notepad.exe", "calc.exe", "chrome.exe", "winrar.exe", "vlc.exe", "notepad++.exe")
 APPS = {"s2": BASELINE, "s4": ("helloworld.exe",), "s7": ("notepad++.exe",)}
 APPS.update({slug: tuple(tasks.values()) for slug, tasks in PLAN["westminster"].items()})
+APPS.update({slug: tuple(tasks.values()) for slug, tasks in PAIRED_TASKS.items()})
 TITLES = {"s2": "Six desktop applications", "s4": "Portable app launch", "s7": "Editor launch"}
 TITLES.update(s8="Shell application launches", s9="Browser launch")
+TITLES.update(s1="Edge and six installers", s3="Explorer for navigation", s5="Explorer for file selection")
 SCOPE = {
+    "s1": "Edge and six installer launches. The intervals include setup time. Installation success is outside scope.",
+    "s3": "A01 opens Explorer. An existing process may serve the window without a new launch.",
+    "s5": "A01 opens Explorer to locate a file. Deletion and recycling are outside scope.",
     "s8": "Only A01 and A05, the two Start menu launches, are scored. Process arguments are excluded.",
     "s9": "Only A01, the Chrome launch, is scored. Browsing and downloads are outside scope.",
     "s2": "Six applications, three launches each. All 18 logged launch intervals are scored.",
@@ -43,7 +57,8 @@ LIMITS = [
 
 
 def reference(slug, key):
-    pin = (HOLDOUT_PINS if slug in HOLDOUT else PINS)[slug][key]
+    population = PAIRED_PINS if slug in PAIRED else HOLDOUT_PINS if slug in HOLDOUT else PINS
+    pin = population[slug][key]
     titles = {"security": "Windows Security · EvtxECmd", "prefetch": "Windows Prefetch · PECmd",
               "logger": "Independent action diary"}
     return {"url": BASE + pin["path"], "sha256": pin["sha256"], "title": titles[key],
@@ -66,7 +81,19 @@ def _app(name):
     return "calc.exe" if basename == "calculatorapp.exe" else basename
 
 
-def _security(blob, apps):
+def _installer(image):
+    # PECmd may only have the truncated executable name from the Prefetch header.
+    for pattern, task in ((r"winrar-x(?:64|32)-[\d.]+\.exe", "A11"),
+                          (r"vlc-[\d.]+-win(?:32|64)\.exe", "A12"),
+                          (r"reader_\w+_install\.exe?", "A13"),
+                          (r"zoominstallerfull(?:\.[\w.-]+)?\.exe", "A14"),
+                          (r"npp\.[\d.]+\.installer(?:\.x64)?\.exe", "A15")):
+        if re.fullmatch(pattern, image):
+            return PAIRED_TASKS["s1"][task]
+    return image
+
+
+def _security(blob, apps, *, paired=False):
     # The session fence is determined before filtering for programs. No diary times are used.
     fields = {"EventId", "Channel", "Provider", "TimeCreated", "EventRecordId", "Payload"}
     latest, selected = "", []
@@ -82,40 +109,44 @@ def _security(blob, apps):
             latest, selected = day, []
         details = {field["@Name"]: field.get("#text", "") for field in
                    json.loads(row["Payload"])["EventData"]["Data"]}
-        image = _app(details["NewProcessName"])
+        basename = _app(details["NewProcessName"])
+        image = _installer(basename) if paired else basename
         if image not in apps:
             continue
         parent = _app(details.get("ParentProcessName", ""))
         if parent in ("explorer.exe", "sihost.exe"):
             kind = "shell_launch"
-        elif parent == image:
+        elif parent == basename:
             kind = "child_start"
         else:
             kind = "other_start"
         selected.append({
             "kind": kind, "object": image, "timestamp": stamp, "time_meaning": "process creation logged",
             "details": {"input_key": "security", "source_locator": f"line:{line}",
+                        **({"image": basename} if paired else {}),
                         "event_id": 4688, "record_id": int(row["EventRecordId"]),
                         "pid": int(details["NewProcessId"], 0),
                         "parent": parent if kind != "other_start" else "other"},
         })
-    if not selected:
+    if not latest or (not selected and not paired):
         raise ValueError("No in-scope Security events on the last recorded day")
     return latest, selected
 
 
-def _prefetch(blob, apps, day):
+def _prefetch(blob, apps, day, *, paired=False):
     rows = []
     for line, row in _rows(blob, {"RunTime", "ExecutableName"}):
-        image = _app(row["ExecutableName"])
+        basename = _app(row["ExecutableName"])
+        image = _installer(basename) if paired else basename
         if image in apps and row["RunTime"][:10] == day:
             rows.append({
                 "kind": "prefetch_run", "object": image,
                 "timestamp": row["RunTime"].replace(" ", "T") + "Z",
                 "time_meaning": "Prefetch execution time",
-                "details": {"input_key": "prefetch", "source_locator": f"line:{line}"},
+                "details": {"input_key": "prefetch", "source_locator": f"line:{line}",
+                            **({"image": basename} if paired else {})},
             })
-    if not rows:
+    if not rows and not paired:
         raise ValueError("No in-scope Prefetch entries on the Security session day")
     return rows
 
@@ -125,11 +156,18 @@ def evidence(slug: str, directory: Path, cache: Path, download: bool) -> Path:
     scenario, _, suffix = slug.partition("-")
     apps = APPS[scenario]
     refs = [reference(slug, k) for k in ("security", "prefetch")]
-    day, events = _security(acquire(refs[0], cache, download), apps)
-    runs = _prefetch(acquire(refs[1], cache, download), apps, day)
+    paired = slug in PAIRED
+    day, events = _security(acquire(refs[0], cache, download), apps, paired=paired)
+    runs = _prefetch(acquire(refs[1], cache, download), apps, day, paired=paired)
     title = TITLES[scenario] + (f" · Run {suffix[-1]}" if suffix else "")
+    limits = LIMITS.copy()
+    if paired:
+        limits.append(SCOPE[slug])
+        for records, source in ((events, "Security"), (runs, "Prefetch")):
+            if not records:
+                limits.append(f"No in-scope {source} records on {day}. The export was present.")
     manifest = {"case_id": "PUBLIC-" + slug.upper(), "title": title, "kind": "public",
-                "provenance": refs, "limitations": LIMITS, "evidence": []}
+                "provenance": refs, "limitations": limits, "evidence": []}
     directory.mkdir()
     for source, data, ref in (("windows", events, refs[0]), ("disk", runs, refs[1])):
         file = directory / (source + ".jsonl")
@@ -164,7 +202,7 @@ def labels(slug: str, cache: Path, download: bool) -> str:
     writer.writerow(("action_id", "action", "host", "peer", "object", "utc", "end_utc"))
     pending = None
     count = 0
-    planned = PLAN["westminster"].get(slug)
+    planned = PAIRED_TASKS.get(slug) or PLAN["westminster"].get(slug)
     completed = set()
     for _, row in _rows(source, {"Action", "Phase", "UTC", "Note"}):
         task = row["Action"]

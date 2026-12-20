@@ -1,0 +1,44 @@
+{
+  "s1": {
+    "security": {
+      "path": "scenarios/scenario_1/artefacts/analysis/20260824210813_EvtxECmd_Output.csv",
+      "sha256": "0acac0dcc3b0a5a17c9aceb269a1bb77c6649547c45a7d557c86c5634aafcb0d"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_1/artefacts/analysis/scenario_1_prefetch_Timeline.csv",
+      "sha256": "4b4df8a1c93846dabd9b75402af75b7c461f4d12e9a53dd2d8313ae907592996"
+    },
+    "logger": {
+      "path": "scenarios/scenario_1/evaluation/ground_truth.csv",
+      "sha256": "26641ac32df19d5645dc59dfebd89a2745643ca6bfcc28aa06a2dea5001ddc98"
+    }
+  },
+  "s3": {
+    "security": {
+      "path": "scenarios/scenario_3/artefacts/analysis/20260825213224_EvtxECmd_Output.csv",
+      "sha256": "616bc2727b522f36724989e021b7f2b2cd7e6d46a0a1d1a02cb9d33ba43988d0"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_3/artefacts/analysis/scenario_3_prefetch_Timeline.csv",
+      "sha256": "6c452c455bb38208ce1a91ccd837bc0e740bcf06adac7f6161aff57df3e212f0"
+    },
+    "logger": {
+      "path": "scenarios/scenario_3/evaluation/ground_truth.csv",
+      "sha256": "b8ac23d8a72082be1542c563f8d87c6ae3d27b6aada9051c701ed18fa1cc2ed6"
+    }
+  },
+  "s5": {
+    "security": {
+      "path": "scenarios/scenario_5/artefacts/analysis/20260825213238_EvtxECmd_Output.csv",
+      "sha256": "52a0ce6bb3a457ff92d9011c2f41589bc0ffc62ab921f12711bbf47dc7b0aa3c"
+    },
+    "prefetch": {
+      "path": "scenarios/scenario_5/artefacts/analysis/scenario_5_prefetch_Timeline.csv",
+      "sha256": "f0bdb806dc87a9f852008d79d54beab09dec96d902665da2a0d12f2b057c7003"
+    },
+    "logger": {
+      "path": "scenarios/scenario_5/evaluation/ground_truth.csv",
+      "sha256": "5c1c70dc7d641cc661c464204ed7441a5df3bd0fb7ef4847e920ce7b17f82f26"
+    }
+  }
+}
