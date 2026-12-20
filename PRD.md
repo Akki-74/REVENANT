@@ -98,11 +98,16 @@ An empty denominator is **not applicable**. If independent labels are unavailabl
 
 ## Release checklist
 
-- [ ] All six acceptance cases pass and each supported source family has a tested sample.
-- [ ] The demo runs from a clean checkout without private data or a live VANTAGE connection.
-- [ ] The report documents evidence gaps, measured results, and at least one conclusion that changed when a source was omitted.
-- [ ] A reviewer can trace every published finding and reproduce the demo scores.
-- [ ] The release contains only reviewed, sanitized case material.
+The v0.5 checks below cover the local software and sanitized examples.
+The [validation report](docs/v05-results.md) identifies the missing VANTAGE
+comparison, small external label population and unmeasured technique coverage.
+The clean checkout check exercises the bundled demo with no private inputs.
+
+- [x] All six acceptance cases pass and each supported source family has a tested sample.
+- [x] The demo runs from a clean checkout without private data or a live VANTAGE connection.
+- [x] The report documents evidence gaps, measured results, and at least one conclusion that changed when a source was omitted.
+- [x] A reviewer can trace every published finding and reproduce the demo scores.
+- [x] The release contains only reviewed, sanitized case material.
 
 **Decisions to validate during M2**  
 Inventory the available VANTAGE exports and independent labels. Record a representative case size and the analysis machine's specifications before setting import-time or dashboard-latency targets.

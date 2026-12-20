@@ -2,6 +2,23 @@
 
 See the [product requirements document](PRD.md) for user workflows, release scope, and acceptance cases.
 
+## Implementation status at v0.5
+
+The [validation report](docs/v05-results.md) records the Windows comparison,
+the independent Plaso import and the controlled repeat separately. Checked
+items below describe implemented behavior on the documented structured
+formats. The remaining VANTAGE comparison requires a sanitized multi-host
+capture and a separate action diary from that environment. Loopback results
+cannot answer the cross-host timing question.
+
+| Milestone | Verification |
+|---|---|
+| M1 to M3 | [Case and export tests](tests/test_pipeline.py), [intake](tests/test_intake.py), [custody](tests/test_transfers.py) |
+| M4 | [Snapshot profiles](tests/test_snapshot_profiles.py), [flow records](tests/test_network_data.py), [controlled transfers](tests/test_lab.py) |
+| M5 and M6 | [Correlation](tests/test_correlation.py), [scoring](tests/test_scoring.py), [workflow](tests/test_workflow.py), [dashboard](web/tests/model.test.mjs) |
+| M7 | [Reserved sessions](docs/v05-protocol.md), [reproduction checks](tests/test_v05_replay.py) |
+| M8 | [Reviewer report](src/revenant/review.py), [clean checkout check](tools/verify_release.py), [commands](docs/cli.md) |
+
 **Research question**  
 How accurately can an investigator reconstruct a sequence of events across VANTAGE hosts from disk, memory, Windows logs, and network captures? How much does each source contribute?
 
@@ -38,9 +55,9 @@ Use one ordinary workflow as the first fixture. A user opens a document on WS01,
 | 4 | Build the ordered timeline and the first rule linking a file save to the corresponding share activity. Export CSV and a Markdown case summary. | One action can cite several observations. Unrelated activity stays separate. Ambiguous evidence remains unresolved. |
 | 5 | Add a separate scoring command, CLI smoke test, and quickstart. | Run without the answer key present. Freeze the output, then score it. A second run reproduces the canonical timeline. |
 
-### Proposed command interface
+### Command interface
 
-These commands describe the interface to implement. They are not available yet.
+Run these commands after [installation](docs/cli.md#install-and-test) with a fresh output directory.
 
 ```powershell
 revenant run --case fixtures/demo/manifest.json --out runs/demo
@@ -83,39 +100,39 @@ Derive event IDs from the case, evidence identity, source locator, and subrecord
 ### M2. Case intake and Windows logs
 
 - [ ] Record VANTAGE host aliases, time zones, clock offsets, collection windows, and unavailable sources. Keep demo mode independent of VANTAGE access.
-- [ ] Inventory available sanitized cases and reference logs. Split development and evaluation cases by session before writing correlation rules. Reserve the evaluation labels for M7. If no independently labeled cases are available, report synthetic results separately and leave real-case accuracy unmeasured.
-- [ ] Add an append-only custody log for receipt, verification, transfer, and analysis. Verify input hashes before parsing and record output hashes after export.
-- [ ] Start with structured exports of Windows Security, Sysmon, and PowerShell logs. Map each observation to its channel, host, record ID, and export location.
-- [ ] Count records read, accepted, skipped, and rejected per source. Report generated observations separately because one record may produce several.
-- [ ] Test missing inputs, invalid time zones, reused record IDs on different hosts, and interrupted imports.
+- [x] Inventory available sanitized cases and reference logs. Split development and evaluation cases by session before writing correlation rules. Reserve the evaluation labels for M7. If no independently labeled cases are available, report synthetic results separately and leave real-case accuracy unmeasured.
+- [x] Add an append-only custody log for receipt, verification, transfer, and analysis. Verify input hashes before parsing and record output hashes after export.
+- [x] Start with structured exports of Windows Security, Sysmon, and PowerShell logs. Map each observation to its channel, host, record ID, and export location.
+- [x] Count records read, accepted, skipped, and rejected per source. Report generated observations separately because one record may produce several.
+- [x] Test missing inputs, invalid time zones, reused record IDs on different hosts, and interrupted imports.
 
 ### M3. Disk artifacts
 
-- [ ] Import a [Plaso](https://plaso.readthedocs.io/en/latest/) timeline export. Begin with NTFS metadata and Prefetch. Add Registry, Amcache, Shimcache, UserAssist, and Shellbags as sample coverage permits.
-- [ ] Retain the artifact type and timestamp meaning. Store NTFS timestamp families separately. Treat discrepancies as leads to investigate and document alternative explanations.
-- [ ] Add a case where an application appears in inventory without corroborating execution evidence. The report must distinguish presence from execution.
+- [x] Import a [Plaso](https://plaso.readthedocs.io/en/latest/) timeline export. Begin with NTFS metadata and Prefetch. Add Registry, Amcache, Shimcache, UserAssist, and Shellbags as sample coverage permits.
+- [x] Retain the artifact type and timestamp meaning. Store NTFS timestamp families separately. Treat discrepancies as leads to investigate and document alternative explanations.
+- [x] Add a case where an application appears in inventory without corroborating execution evidence. The report must distinguish presence from execution.
 
 ### M4. Memory and network
 
-- [ ] Import sanitized [Volatility 3](https://volatility3.readthedocs.io/en/latest/) process, thread, memory-region, module, and connection exports. Keep the image ID and acquisition time.
-- [ ] Import packet or flow summaries with capture ID, frame or flow reference, endpoints, and time range. Preserve host-to-address mappings over time.
-- [ ] Test a reused process ID and a changing host address. Require host and time context before joining records. Keep snapshot time distinct from action time.
+- [x] Import sanitized [Volatility 3](https://volatility3.readthedocs.io/en/latest/) process, thread, memory-region, module, and connection exports. Keep the image ID and acquisition time.
+- [x] Import packet or flow summaries with capture ID, frame or flow reference, endpoints, and time range. Preserve host-to-address mappings over time.
+- [x] Test a reused process ID and a changing host address. Require host and time context before joining records. Keep snapshot time distinct from action time.
 - [ ] Compare the first synthetic case with a benign VANTAGE file-sharing session. Record any sources unavailable in the lab.
 
 ### M5. Correlation and scoring
 
-- [ ] Define rules for a process lifetime, a file operation, and a cross-host connection. Each rule declares required fields, allowed time uncertainty, exclusions, and supporting records.
-- [ ] Represent observations and inferred actions separately. Label conclusions as corroborated, single-source, or unresolved. Show why a rule matched.
-- [ ] Apply documented clock offsets before matching. Preserve raw times. Keep unknown or coarse times visible without inventing precision.
-- [ ] Freeze the reconstruction and matching rules before opening the answer key. Match actions one-to-one by action type, host roles, object identity, and predefined time constraints. Resolve ties deterministically and report ambiguous cases.
-- [ ] Test duplicate predictions, missed actions, wrong-host matches, second boundaries, and a case with no predicted actions.
+- [x] Define rules for a process lifetime, a file operation, and a cross-host connection. Each rule declares required fields, allowed time uncertainty, exclusions, and supporting records.
+- [x] Represent observations and inferred actions separately. Label conclusions as corroborated, single-source, or unresolved. Show why a rule matched.
+- [x] Apply documented clock offsets before matching. Preserve raw times. Keep unknown or coarse times visible without inventing precision.
+- [x] Freeze the reconstruction and matching rules before opening the answer key. Match actions one-to-one by action type, host roles, object identity, and predefined time constraints. Resolve ties deterministically and report ambiguous cases.
+- [x] Test duplicate predictions, missed actions, wrong-host matches, second boundaries, and a case with no predicted actions.
 
 ### M6. Analyst interface
 
-- [ ] Add read-only endpoints for case summary, paginated events, findings, individual evidence references, and filtered exports. Bind the local demo to loopback.
-- [ ] Build a timeline with host, source, time, and assessment filters. Show evidence gaps and original timestamp precision.
-- [ ] Add a finding detail panel with the rationale, related observations, source locators, and contradictory records.
-- [ ] Verify that the UI, CLI, and exported CSV return identical event IDs for the same filters. Add a process graph only after this passes.
+- [x] Add read-only endpoints for case summary, paginated events, findings, individual evidence references, and filtered exports. Bind the local demo to loopback.
+- [x] Build a timeline with host, source, time, and assessment filters. Show evidence gaps and original timestamp precision.
+- [x] Add a finding detail panel with the rationale, related observations, source locators, and contradictory records.
+- [x] Verify that the UI, CLI, and exported CSV return identical event IDs for the same filters. Add a process graph only after this passes.
 
 ### M7. Research evaluation
 
@@ -135,10 +152,10 @@ Run the same held-out case with all sources, then omit one source at a time usin
 
 ### M8. Report and release
 
-- [ ] Publish a sanitized demonstration case, setup instructions, locked dependencies, and expected output hashes.
-- [ ] Write the investigation report with scope, custody history, timeline, source citations, conflicting evidence, limitations, and measured results.
-- [ ] Include an ATT&CK coverage matrix linking each supported technique to findings. List unsupported techniques explicitly.
-- [ ] Repeat the demo from a clean checkout. Confirm that no raw images, private case data, or sensitive identifiers appear in the release.
+- [x] Publish a sanitized demonstration case, setup instructions, locked dependencies, and expected output hashes.
+- [x] Write the investigation report with scope, custody history, timeline, source citations, conflicting evidence, limitations, and measured results.
+- [x] Include an ATT&CK coverage matrix linking each supported technique to findings. List unsupported techniques explicitly.
+- [x] Repeat the demo from a clean checkout. Confirm that no raw images, private case data, or sensitive identifiers appear in the release.
 
 ## 5. Proposed repository layout
 
