@@ -28,6 +28,9 @@ export interface Finding {
   assessment: Assessment
   rationale: string
   rule_version: string
+  technique?: string
+  technique_rule?: string
+  technique_rationale?: string
   event_ids: string[]
   conflicts: string[]
 }
@@ -102,6 +105,9 @@ export interface BenchmarkCase {
 export interface Benchmark extends Timing {
   case_count: number
   baseline?: Benchmark
+  rule?: string
+  retrospective?: boolean
+  action_changes?: {session_id:string, retained:string[], lost:string[], gained:string[]}[]
   study_note?: string
   controls?: {total:number, false_saves:number, unresolved:number}
   by_action?: Record<string,{total:number, matched:number, same_second:number}>

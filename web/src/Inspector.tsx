@@ -39,6 +39,14 @@ function FindingDetails({item, select}: {item: Finding, select: (s: Selection) =
         <dt>Precision</dt><dd>{item.precision}</dd>
         <dt>Rule</dt><dd>{item.rule_version}</dd>
       </dl>
+      {item.technique && <>
+        <h4>Analyst attribution</h4>
+        <dl>
+          <dt>ATT&amp;CK technique</dt><dd>{item.technique}</dd>
+          {item.technique_rule && <><dt>Mapping rule</dt><dd>{item.technique_rule}</dd></>}
+        </dl>
+        {item.technique_rationale && <p className="reason">{item.technique_rationale}</p>}
+      </>}
     </div>
     {citations(item.event_ids,'Supporting records')}
     {item.conflicts.length > 0 && citations(item.conflicts,'Conflicting records')}

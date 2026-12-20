@@ -31,12 +31,12 @@ const launchMeasures = [
   ['precision','Precision',true], ['recall','Recall',true], ['f1','F1',true],
 ] as const
 
-function RuleScores({scope,before,after}:{scope:string,before:Metrics,after:Metrics}) {
+function RuleScores({scope,before,after,rules}:{scope:string,before:Metrics,after:Metrics,rules:readonly [string,string]}) {
   return <table>
     <caption>{scope} <span className="muted">· {after.total} {after.total===1?'label':'labels'}</span></caption>
     <thead><tr>
-      <th scope="col">Measure</th><th scope="col" className="mono">launch-1</th>
-      <th scope="col" className="mono">intent-1</th><th scope="col">Change</th>
+      <th scope="col">Measure</th><th scope="col" className="mono">{rules[0]}</th>
+      <th scope="col" className="mono">{rules[1]}</th><th scope="col">Change</th>
     </tr></thead>
     <tbody>{launchMeasures.map(([key,name,rate])=>{
       const change = scoreChange(before[key],after[key],rate)
@@ -53,14 +53,27 @@ function RuleScores({scope,before,after}:{scope:string,before:Metrics,after:Metr
 function LaunchComparison({report,session}:{report:Benchmark,session:BenchmarkCase}) {
   const baseline = pairedBaseline(report,session)
   if (!baseline) return null
+  const rules = [report.baseline?.rule ?? (report.retrospective?'intent-1':'launch-1'),
+                 report.rule ?? (report.retrospective?'episode-1':'intent-1')] as const
+  const changes = report.retrospective && report.action_changes?.find(row=>row.session_id===session.session_id)
   return <section className="inset launch-comparison" aria-labelledby="launch-comparison-title">
     <h2 id="launch-comparison-title"><GitCompareArrows size={17}/>Launch rule comparison</h2>
-    <p>Both rules use the same evidence and labels. The new rule, <code>intent-1</code>, leaves a launch unresolved when only Prefetch records execution or when several shell starts for the same program share a second on one host. A process start alone cannot establish user intent.</p>
+    {report.retrospective ?
+      <p>Both rules use the same previously examined sessions and labels. This retrospective comparison cannot establish performance on unseen data.</p> :
+      <p>Both rules use the same evidence and labels. The new rule, <code>intent-1</code>, leaves a launch unresolved when only Prefetch records execution or when several shell starts for the same program share a second on one host. A process start alone cannot establish user intent.</p>}
     <div className="launch-tables">
-      <RuleScores scope={'Current session · '+session.session_id} before={baseline.session} after={session.metrics}/>
-      <RuleScores scope="All sessions" before={baseline.overall} after={report.overall}/>
+      <RuleScores rules={rules} scope={'Current session · '+session.session_id} before={baseline.session} after={session.metrics}/>
+      <RuleScores rules={rules} scope="All sessions" before={baseline.overall} after={report.overall}/>
     </div>
-    <small>Change compares intent-1 with launch-1. Rate changes use percentage points (pp). Unresolved findings stay outside the prediction count.</small>
+    <small>Change compares {rules[1]} with {rules[0]}. Rate changes use percentage points (pp). Unresolved findings stay outside the prediction count.</small>
+    {changes && <details>
+      <summary>{session.session_id} matches · {changes.retained.length} retained · {changes.lost.length} lost · {changes.gained.length} gained</summary>
+      <div className="comparison">
+        <span>Matched by both · {changes.retained.join(', ') || 'None'}</span>
+        <span>Only {rules[0]} · {changes.lost.join(', ') || 'None'}</span>
+        <span>Only {rules[1]} · {changes.gained.join(', ') || 'None'}</span>
+      </div>
+    </details>}
   </section>
 }
 
@@ -179,7 +192,7 @@ export function BenchmarkView({report,session,data}:{
   const source = provenanceLink(session.label_source)
   return <>
     <section className="panel evaluation benchmark">
-      <div className="panel-head"><h2><FileCheck size={18}/>Session evaluation</h2>
+      <div className="panel-head"><h2><FileCheck size={18}/>{report.retrospective?'Retrospective evaluation':'Session evaluation'}</h2>
         <span className="mono muted">{session.session_id} · {session.sources.map(label).join(' + ')}</span>
       </div>
       <Rates metrics={session.metrics}/>
