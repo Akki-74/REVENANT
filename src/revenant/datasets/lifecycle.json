@@ -1,0 +1,22 @@
+{
+  "s6": {
+    "events": {
+      "path": "scenarios/scenario_6/artefacts/analysis/20260825213252_EvtxECmd_Output.csv",
+      "sha256": "76614308cc5eec226409160792c68b43f619200baf41c6025c77209e4054bd38"
+    },
+    "logger": {
+      "path": "scenarios/scenario_6/evaluation/ground_truth.csv",
+      "sha256": "7bba877db3de0f9fe651cb7e65c8e40bdf77a6a3023cc3719209a157cf43dcf1"
+    }
+  },
+  "s10": {
+    "events": {
+      "path": "scenarios/scenario_10/artefacts/analysis/20260826225351_EvtxECmd_Output.csv",
+      "sha256": "17fce98f0ae8ef09a006f4d38f79f703e8a7651977f9c8295a73b72b8a939611"
+    },
+    "logger": {
+      "path": "scenarios/scenario_10/evaluation/ground_truth.csv",
+      "sha256": "d7cbd1f1d5e7801818ff3054664c72a68891b9f9c3c74593a85d5081b96b1eae"
+    }
+  }
+}
