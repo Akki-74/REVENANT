@@ -85,6 +85,26 @@ Choose a profile when the export already contains the following fields. These ma
 | `volatility` | Memory | `PID`, `ImageFileName`. Produces `process_snapshot` at `snapshot_at`. Without that timestamp it remains undated, even if the row includes a creation time. |
 | `flow` | Network | `uid`, `id.orig_h`, `id.resp_h`, `ts` (Unix seconds, fractional to microseconds). Produces `flow`. Use a decimal string for `ts` to retain trailing zeroes. |
 
+### Flow address history
+
+For a `flow` export, attach an optional `address_history` array to the evidence
+item. Each assignment has an address, host alias, inclusive start and exclusive
+end. Use zoned timestamps with seconds and up to six fractional digits.
+
+```json
+{"address_history":[
+  {"address":"192.0.2.1","host":"WS01","start":"2026-04-01T00:00:00Z","end":"2026-04-01T12:00:00Z"},
+  {"address":"192.0.2.1","host":"WS02","start":"2026-04-01T12:00:00Z","end":"2026-04-02T00:00:00Z"}
+]}
+```
+
+Overlapping assignments for an address stop intake. The importer adds
+`details.endpoint_hosts.origin` and `responder` only when address history is supplied.
+Each alias is null unless the corrected flow start fits entirely inside a
+single assignment at the recorded precision. The capture host, original
+addresses and flow identifier remain visible. These annotations describe
+the start of a flow and cannot establish a completed file operation.
+
 ## Time, citations, and gaps
 
 Use ISO times with `Z` or a numeric offset such as `+05:30`. A canonical record with no placeable time uses `null` (empty in CSV) and appears in the undated group. An invalid date or a date without a zone is rejected. `raw_time` preserves the source value. Corrected UTC is formatted to six fractional digits, truncating any finer digits. Those digits remain in the original ISO value.

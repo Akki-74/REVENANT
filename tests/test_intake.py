@@ -45,6 +45,27 @@ def test_verify_entire_case_before_parsing(tmp_path, monkeypatch):
         intake.load_case(path)
 
 
+def test_flow_host_assignments_follow_corrected_time_and_precision(tmp_path):
+    assignments = [
+        {"address": "192.0.2.1", "host": "A", "start": "1970-01-01T00:00:00Z",
+         "end": "1970-01-01T00:00:03.500Z"},
+        {"address": "192.0.2.1", "host": "B", "start": "1970-01-01T00:00:03.500Z",
+         "end": "1970-01-01T00:00:06Z"},
+    ]
+    blob = jsonl(*({"uid": str(i), "ts": ts, "id.orig_h": "192.0.2.1", "id.resp_h": "redacted"}
+                   for i, ts in enumerate(["1", "2", "2.499", "2.500", "5"])))
+    item = evidence(tmp_path, blob, profile="flow", source="network", clock_offset_ms=1000,
+                    address_history=assignments)
+    case = intake.load_case(manifest(tmp_path, item))
+    assert not case["rejections"]
+    assert [e["details"]["endpoint_hosts"]["origin"] for e in case["events"]] == ["A", None, "A", "B", None]
+    assert all(e["host"] == "WS01" and e["kind"] == "flow" and
+               e["details"]["endpoint_hosts"]["responder"] is None for e in case["events"])
+    assignments[1]["start"] = "1970-01-01T00:00:03Z"
+    with pytest.raises(ValueError, match="overlapping"):
+        intake.load_case(manifest(tmp_path, item))
+
+
 def test_omission_distinct_from_missing(tmp_path):
     primary = evidence(tmp_path, jsonl(ROW))
     extra = evidence(tmp_path, jsonl(ROW), "E02", source="memory", path="gone.txt")

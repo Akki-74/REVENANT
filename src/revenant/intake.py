@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+from decimal import Decimal
+from ipaddress import ip_address
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PureWindowsPath
@@ -109,6 +111,55 @@ def _time(row: dict, item: dict) -> tuple[str | None, str]:
         raise ValueError("invalid or overstated timestamp precision")
     adjusted = value.astimezone(timezone.utc) + timedelta(milliseconds=item["clock_offset_ms"])
     return adjusted.isoformat(timespec="microseconds").replace("+00:00", "Z"), declared
+
+
+def _address_history(entry):
+    """Index supplied assignments for offline flow annotations. End times are exclusive."""
+    rows = entry.get("address_history", [])
+    if not isinstance(rows, list) or (rows and entry.get("profile") != "flow"):
+        raise ValueError("address_history requires a flow export and an array of assignments")
+    history = {}
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"address", "host", "start", "end"}:
+            raise ValueError("invalid address assignment")
+        address = ip_address(_text(row, "address"))
+        start, a = _iso(_text(row, "start"))
+        end, b = _iso(_text(row, "end"))
+        if start >= end or {a, b}.intersection({"minute", "nanosecond"}):
+            raise ValueError("address assignment requires ordered bounds with second to microsecond precision")
+        history.setdefault(address, []).append((start, end, _text(row, "host")))
+    for intervals in history.values():
+        intervals.sort()
+        if any(begin < previous[1] for previous, (begin, _, _) in zip(intervals, intervals[1:])):
+            raise ValueError("overlapping address assignments")
+    return history
+
+
+def _annotate_flow(event, history):
+    # The address belongs to a role only if the full recorded precision fits
+    # a single assignment. The capture host and raw endpoints stay unchanged.
+    details = event["details"]
+    if "endpoint_hosts" in details:
+        raise ValueError("endpoint_hosts is reserved for time-qualified annotations")
+    hosts = {"origin": None, "responder": None}
+    if event["utc"] and event["precision"] in {"second", "millisecond", "microsecond"}:
+        start = datetime.fromisoformat(event["utc"])
+        # Preserve tenths and hundredths even though the UI groups them under milliseconds.
+        exponent = Decimal(str(event["raw_time"])).as_tuple().exponent
+        if exponent > 0:
+            details["endpoint_hosts"] = hosts
+            return
+        stop = start + timedelta(microseconds=10 ** max(0, 6 + exponent))
+        for role, field in (("origin", "id.orig_h"), ("responder", "id.resp_h")):
+            try:
+                address = ip_address(details[field])
+            except ValueError:
+                continue  # Keep redacted endpoint names available for review.
+            for first, last, alias in history.get(address, ()):
+                if first <= start and stop <= last:
+                    hosts[role] = alias
+                    break
+    details["endpoint_hosts"] = hosts
 
 
 def _prepare(root: Path, entry: dict, omit: set[str]) -> tuple[dict, bytes | None]:
@@ -221,12 +272,12 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
         if key in prepared:
             raise ValueError(f"duplicate evidence_id: {key}")
         try:
-            prepared[key] = _prepare(path.parent, entry, omit)
+            prepared[key] = (*_prepare(path.parent, entry, omit), _address_history(entry))
         except (OSError, ValueError, RuntimeError) as exc:
             raise ValueError(f"{key}: {exc}") from exc
 
     events, rejections = [], []
-    for key, (item, data) in prepared.items():
+    for key, (item, data, history) in prepared.items():
         if data is None:
             continue
         try:
@@ -240,6 +291,8 @@ def load_case(path: Path, omit: set[str] | None = None) -> dict:
                     if isinstance(row, Exception):
                         raise row
                     event = _event(case_id, item, locator, row)
+                    if history:
+                        _annotate_flow(event, history)
                 except (ValueError, OverflowError, RecursionError) as exc:
                     rejections.append({"evidence_id": key, "locator": locator, "reason": str(exc)})
                     item["rejected"] += 1
