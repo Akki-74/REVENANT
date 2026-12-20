@@ -29,6 +29,57 @@ try {
 
 The build writes `web/dist`. Rebuild after editing the dashboard. The CLI can reconstruct, verify, score, and export cases without this directory.
 
+## Reproduce v0.5
+
+After installation, run the offline demo check. The next two commands
+populate the ignored source cache with three Westminster sessions and
+one external Plaso timeline. Remove `--download` to reuse verified files
+offline. Use new output paths for each invocation.
+
+```powershell
+.\.venv\Scripts\python.exe tools/verify_release.py
+.\.venv\Scripts\revenant.exe benchmark --paired --download --out runs/paired-new
+.\.venv\Scripts\revenant.exe transfer --download --out runs/transfer-new
+.\.venv\Scripts\revenant.exe review --run runs/paired-new/s1/run --truth runs/paired-new/s1/actions.csv --out runs/paired-new/s1-report.md
+.\.venv\Scripts\revenant.exe review --run runs/transfer-new/run --out runs/transfer-new/review.md
+```
+
+`review` checks the latest saved evaluation, custody history and evidence
+citations. Specify `--truth` to verify the answer-key digest and recompute
+the full-run score. This also adds a technique matrix when the original
+key contains technique labels. Keep the output file outside the frozen
+run. For an unscored investigation, omit `--truth`.
+
+The independent comparison freezes both launch rules before opening the
+diaries. The current rule lives under each session's `run/`, and the
+earlier rule lives under `baseline/run/`. Each has a separate pair of
+source omissions. `run` and `experiment` default to `--launch-rule intent-1`.
+Supply `--launch-rule launch-1` for the previous behavior. Existing
+development and v0.4 benchmark commands retain their original rules.
+
+To collect a fresh set of local timing references, run the following commands.
+The client and server use only loopback on the same machine.
+
+```powershell
+.\.venv\Scripts\revenant.exe collect-lab --out cases/repeat-new
+.\.venv\Scripts\revenant.exe lab --capture cases/repeat-new --out runs/lab-new
+```
+
+Use separate PowerShell windows for the read-only dashboards. On the
+prepared machine, substitute `runs/v05-paired`, `runs/v05-transfer` and
+`runs/v05-lab` for the new output folders. Stop a foreground server with Ctrl+C.
+
+```powershell
+.\.venv\Scripts\revenant.exe serve --library runs/paired-new --port 8772
+.\.venv\Scripts\revenant.exe serve --run runs/transfer-new/run --port 8773
+.\.venv\Scripts\revenant.exe serve --library runs/lab-new --port 8774
+```
+
+See [v0.5 results](v05-results.md) for measured outcomes. After populating
+the public cache, run `python -m pytest tests/test_v05_replay.py tests/test_transfer.py`
+with the project interpreter. The lab replay test requires the original
+local `cases/v05-repeat` capture, which is excluded from Git.
+
 ## Evaluate new sessions in v0.4
 
 See [v0.4 results and commands](v04-results.md) for the separate `benchmark --holdout`, `collect-lab` and `lab` workflows. The seven-session development benchmark below remains unchanged.

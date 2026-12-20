@@ -2,6 +2,14 @@
 
 REVENANT reconstructs activity across Windows hosts from structured event, memory, network, and disk records. It runs locally. The 3D case viewer, investigation workspace, and command line all read the same reconstruction.
 
+## Explore v0.5
+
+The [paired evaluation](http://127.0.0.1:8772/?case=s1#workspace?view=Evaluation) compares two launch rules on three previously unused Windows sessions. Both matched 7 of 9 recorded tasks with 4 extra predictions. The new rule leaves Prefetch-only executions and competing shell starts in the same UTC second unresolved. A shell start alone cannot prove user intent.
+
+The [independent Plaso timeline](http://127.0.0.1:8773/#workspace?view=Findings) has 41 unresolved execution traces and no independent accuracy score. A [fresh controlled timing run](http://127.0.0.1:8774/?case=delayed#workspace?view=Evaluation) recovered 138 of 144 actions in the same UTC second. The three evaluations use different evidence and remain separate.
+
+Read the [results and limits](docs/v05-results.md) or [reproduce v0.5](docs/cli.md#reproduce-v05). Use `revenant review` to audit citations, recorded transfers and scores. The [input guide](docs/inputs.md) covers structured memory projections, disk inventory and time-qualified flow aliases.
+
 ## Explore v0.4
 
 REVENANT applies the frozen v0.3 rules to two separate evaluations. The [predeclared protocol](docs/v04-protocol.md) fixes the application tasks, workload settings and rule hashes. The [results and reproduction guide](docs/v04-results.md) covers both.
@@ -83,4 +91,4 @@ The synthetic case contains **17 observations and five labeled actions**. The co
 
 Public imports use pinned exports and bounded EVTX and NTFS samples. Custom cases use structured exports that fit in memory. Correlation requires normalized event kinds and consistent host and object identities. The tool does not acquire live data or parse whole disk or memory images.
 
-Keep private data under `cases/` and derived artifacts under `runs/`. Both are ignored by Git. The custody log covers local receipt, verification, and analysis. Preserve collection and transfer records separately. Only open runs and manifests from trusted sources. Checksums detect changes relative to a known manifest and do not establish who supplied it.
+Keep private data under `cases/` and derived artifacts under `runs/`. Both are ignored by Git. The custody log chains declared prior transfers with local receipt, verification and analysis. Preserve original collection and transfer records separately. Only open runs and manifests from trusted sources. Checksums detect changes relative to a known manifest and do not establish who supplied it.
