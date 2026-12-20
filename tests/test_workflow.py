@@ -25,12 +25,23 @@ def test_cli_experiment(tmp_path, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["same_second"] == result["total"] == 5
     assert len(result["comparisons"]) == 4
+    assert verify(out / "full")["config"]["launch_rules"] == "intent-1"
+    report = tmp_path / "review.md"
+    assert main(["review", "--run", str(out / "full"), "--out", str(report)]) == 0
+    assert json.loads(capsys.readouterr().out)["scored"]
+    assert "100.00%" in report.read_text(encoding="utf-8")
     assert "file_save (Forecast.xlsx)" in (out / "comparison.md").read_text(encoding="utf-8")
     for source in ("windows", "disk", "memory", "network"):
         assert verify(out / f"without-{source}")["omitted"] == [source]
     assert main(["verify", "--run", str(out / "full")]) == 0
     assert main(["run", "--case", str(CASE), "--out", str(out / "full")]) == 1
     assert "already exists" in capsys.readouterr().err
+
+
+def test_explicit_legacy_rule(tmp_path):
+    out = tmp_path / "legacy"
+    assert main(["run", "--case", str(CASE), "--out", str(out), "--launch-rule", "launch-1"]) == 0
+    assert verify(out)["config"]["launch_rules"] == "launch-1"
 
 
 def test_demo_expected_hashes(tmp_path):

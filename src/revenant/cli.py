@@ -12,7 +12,7 @@ from . import __version__
 from .datasets import DATASETS, build_library
 from .datasets.westminster import SESSIONS
 from .intake import SOURCES
-from .pipeline import reconstruct, verify, write
+from .pipeline import LAUNCH_RULES, reconstruct, verify, write
 from .store import csv_text, query
 
 
@@ -26,12 +26,16 @@ def arguments():
     for cmd in (run, experiment):
         cmd.add_argument("--case", type=Path, required=True, help="Input manifest.json")
         cmd.add_argument("--out", type=Path, required=True, help="New output directory")
+        cmd.add_argument("--launch-rule", choices=LAUNCH_RULES, default="intent-1",
+                         help="Conservative launch candidates (default) or legacy execution rule")
     check = commands.add_parser("verify", help="Verify a run manifest and all frozen artifacts")
     score = commands.add_parser("score", help="Evaluate frozen findings against a separate answer key")
     score.add_argument("--against", type=Path, action="append", default=[], help="Reduced run for comparison")
     for cmd in (score, experiment):
         cmd.add_argument("--truth", type=Path, required=True, help="Reference actions CSV")
     export = commands.add_parser("export", help="Export all matching observations to CSV")
+    report = commands.add_parser("review", help="Audit citations and write a standalone Markdown report")
+    report.add_argument("--out", type=Path, required=True, help="New Markdown file outside the run")
     for key in ("host", "source", "assessment", "q", "start", "end"):
         export.add_argument("--" + key, default="")
     export.add_argument("--out", type=Path, required=True, help="New CSV file")
@@ -57,7 +61,7 @@ def arguments():
     target = serve.add_mutually_exclusive_group(required=True)
     target.add_argument("--run", type=Path)
     target.add_argument("--library", type=Path)
-    for cmd in (check, score, export):
+    for cmd in (check, score, export, report):
         cmd.add_argument("--run", type=Path, required=True)
     return parser
 
@@ -67,17 +71,17 @@ def describe(meta: dict):
           f"{meta['finding_count']} findings | {sum(e['rejected'] for e in meta['evidence'])} rejected")
 
 
-def experiment(case: Path, out: Path, truth: Path):
+def experiment(case: Path, out: Path, truth: Path, *, launch_rule="intent-1"):
     """Use one baseline and a new run per source. Read labels only once all runs exist."""
     from .scoring import score
 
     out.mkdir(parents=True, exist_ok=False)
     full = out / "full"
-    meta = reconstruct(case, full)
+    meta = reconstruct(case, full, launch_rule=launch_rule)
     variants = []
     for source in sorted({e["source"] for e in meta["evidence"]}):
         path = out / f"without-{source}"
-        reconstruct(case, path, [source])
+        reconstruct(case, path, [source], launch_rule=launch_rule)
         variants.append(path)
     result = score(full, truth, variants)
     lines = ["# Evidence comparison", "", f"Case {meta['case_id']} · Reference actions {result['total']}",
@@ -104,15 +108,18 @@ def main(argv=None):
     args = arguments().parse_args(argv)
     try:
         if args.command == "run":
-            describe(reconstruct(args.case, args.out, args.omit))
+            describe(reconstruct(args.case, args.out, args.omit, launch_rule=args.launch_rule))
         elif args.command == "verify":
             describe(verify(args.run))
             print("Run manifest and frozen outputs verified.")
+        elif args.command == "review":
+            from .review import review
+            print(json.dumps(review(args.run, args.out)))
         elif args.command == "score":
             from .scoring import score
             print(json.dumps(score(args.run, args.truth, args.against), indent=2))
         elif args.command == "experiment":
-            print(json.dumps(experiment(args.case, args.out, args.truth), indent=2))
+            print(json.dumps(experiment(args.case, args.out, args.truth, launch_rule=args.launch_rule), indent=2))
         elif args.command == "export":
             verify(args.run)
             result = query(args.run, host=args.host, source=args.source, assessment=args.assessment,
