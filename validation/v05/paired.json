@@ -1,0 +1,118 @@
+{
+  "overall": {
+    "f1": 0.7,
+    "false_positives": 4,
+    "matched": 7,
+    "missed": 2,
+    "precision": 0.6363636363636364,
+    "predicted": 11,
+    "recall": 0.7777777777777778,
+    "recovery": null,
+    "same_second": null,
+    "total": 9,
+    "unresolved": 23
+  },
+  "benchmark_sha256": "87f8d87c8cbbd14f8d07e310246518b56224192c5ea51dc806fbd3638a18e894",
+  "legacy": {
+    "f1": 0.7,
+    "false_positives": 4,
+    "matched": 7,
+    "missed": 2,
+    "precision": 0.6363636363636364,
+    "predicted": 11,
+    "recall": 0.7777777777777778,
+    "recovery": null,
+    "same_second": null,
+    "total": 9,
+    "unresolved": 18
+  },
+  "sessions": {
+    "s1": {
+      "labels": "b0f8bd309b3db4a6af12d6ea7d6e695f944477f8638a1f5b3d28d2f6d8f0a972",
+      "runs": {
+        "baseline/run": {
+          "findings.json": "c185e0ab8243a0bad04099fc999caf3a10788739f3b62f709b4ecb823154ceb5",
+          "timeline.csv": "4da3f303030006e56bde64ab01c01d29b2672e6d50bf24a0037da40db89741a0"
+        },
+        "baseline/without-disk": {
+          "findings.json": "6f89b8515ebdef7b1df8eaaf9e7b4da3843b745b6861c94ac49063b86ad4a158",
+          "timeline.csv": "49a12ee05395e30653f830e342d16c4a598168510229af534ee056c307efb7e9"
+        },
+        "baseline/without-windows": {
+          "findings.json": "462920bb64efdf8649ebee42adacb8e35c1991892c967373546c0ed5d11a6a80",
+          "timeline.csv": "3fe8ea2a9e137e82134f9565c2a671d0b3fdd430907dc3c2880e38ffd2bd5c15"
+        },
+        "run": {
+          "findings.json": "48db01ae893fa1f905c8b41a50b28125061d3c445389f3faef9befeb6d4e976a",
+          "timeline.csv": "4da3f303030006e56bde64ab01c01d29b2672e6d50bf24a0037da40db89741a0"
+        },
+        "without-disk": {
+          "findings.json": "986d658cf423375dcdfa230147bca92331ea6b8fb98cf48e10247cf2ac07f697",
+          "timeline.csv": "49a12ee05395e30653f830e342d16c4a598168510229af534ee056c307efb7e9"
+        },
+        "without-windows": {
+          "findings.json": "f74b41c679ce9d782fa55c315459c843e87eb985e6b9e7022a2baa87713e925a",
+          "timeline.csv": "3fe8ea2a9e137e82134f9565c2a671d0b3fdd430907dc3c2880e38ffd2bd5c15"
+        }
+      }
+    },
+    "s3": {
+      "labels": "763b0c01cf929b94e2dd38ec43ba5722b641521d96646ef413fcfdc79cff65b7",
+      "runs": {
+        "baseline/run": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "2ce2386b392e5efca5a6846fb98bdffb08a790a9440881826c262a536386eeed"
+        },
+        "baseline/without-disk": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "2ce2386b392e5efca5a6846fb98bdffb08a790a9440881826c262a536386eeed"
+        },
+        "baseline/without-windows": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "844e4f8eb13e2bd1dbc3044e964d48196bc3f9bfef53920f5c0e9018939d47a7"
+        },
+        "run": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "2ce2386b392e5efca5a6846fb98bdffb08a790a9440881826c262a536386eeed"
+        },
+        "without-disk": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "2ce2386b392e5efca5a6846fb98bdffb08a790a9440881826c262a536386eeed"
+        },
+        "without-windows": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "844e4f8eb13e2bd1dbc3044e964d48196bc3f9bfef53920f5c0e9018939d47a7"
+        }
+      }
+    },
+    "s5": {
+      "labels": "34c23c021597d8d5f460cc6f50bf9f4114a4f5f56f25bcfed6c983f5475e9ced",
+      "runs": {
+        "baseline/run": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "b112dc67d25b9a56b5b57ef69744d2a3634c1194ebad048dd4d574c07f673371"
+        },
+        "baseline/without-disk": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "b112dc67d25b9a56b5b57ef69744d2a3634c1194ebad048dd4d574c07f673371"
+        },
+        "baseline/without-windows": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "844e4f8eb13e2bd1dbc3044e964d48196bc3f9bfef53920f5c0e9018939d47a7"
+        },
+        "run": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "b112dc67d25b9a56b5b57ef69744d2a3634c1194ebad048dd4d574c07f673371"
+        },
+        "without-disk": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "b112dc67d25b9a56b5b57ef69744d2a3634c1194ebad048dd4d574c07f673371"
+        },
+        "without-windows": {
+          "findings.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "timeline.csv": "844e4f8eb13e2bd1dbc3044e964d48196bc3f9bfef53920f5c0e9018939d47a7"
+        }
+      }
+    }
+  }
+}
