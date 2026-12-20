@@ -71,11 +71,28 @@ def test_empty_run_and_interval_score_do_not_claim_exact_times(tmp_path):
                    "A1,document_open,WS01,,Forecast.xlsx,2026-11-12T09:12:00Z,2026-11-12T09:12:40Z,example\n")
     score(run, key)
     out = tmp_path / "empty.md"
-    assert reports.review(run, out) == {"scored": True, "findings": 0, "citations": 0}
+    assert reports.review(run, out, truth=key) == {"scored": True, "findings": 0, "citations": 0}
     text = out.read_text(encoding="utf-8")
     assert "Same-second recovery is unmeasured" in text and "Precision N/A" in text
     assert "Finding traceability N/A" in text and "Missed actions · A1" in text
     assert "Unsupported techniques · example" in text
+    assert "| example | A1 | Unsupported |" in text
+
+
+def test_reviewer_rechecks_truth_and_rejects_changed_scores(tmp_path, monkeypatch):
+    run = tmp_path / "full"
+    reconstruct(CASE, run)
+    saved = score(run, KEY)
+    out = tmp_path / "checked.md"
+    reports.review(run, out, truth=KEY)
+    assert "Coverage is unmeasured" in out.read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="Reference file"):
+        reports.review(run, tmp_path / "bad.md", truth=out)
+    saved["precision"] = 0
+    monkeypatch.setattr(reports, "latest", lambda *_: saved)
+    with pytest.raises(ValueError, match="recomputed"):
+        reports.review(run, tmp_path / "bad.md", truth=KEY)
+    assert not (tmp_path / "bad.md").exists()
 
 
 @pytest.mark.parametrize("damage", ["run", "score", "wrong_run", "unknown_match", "orphan", "conflict"])

@@ -57,7 +57,7 @@ def check_demo(work):
     check_hashes(full, expected)
     if not (result["total"] == result["matched"] == result["same_second"] == 5):
         raise ValueError("Expected five same-second demo matches")
-    audit = review(full, work / "review.md")
+    audit = review(full, work / "review.md", truth=ROOT / "validation/demo/actions.csv")
     if not audit["scored"] or audit["findings"] != 5 or not audit["citations"]:
         raise ValueError("Expected five scored and traceable findings")
 

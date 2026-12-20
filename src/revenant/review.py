@@ -1,6 +1,7 @@
 """Prepare a standalone reviewer report from a frozen run and its latest score."""
 
 from collections import Counter
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ import duckdb
 
 from .intake import custody_entries
 from .pipeline import fingerprint, read, verify, write
-from .scoring import latest
+from .scoring import evaluate, latest, parse_truth
 
 
 def _text(value):
@@ -131,7 +132,35 @@ def _evaluation(meta, findings, result):
     return lines
 
 
-def review(run: Path, out: Path) -> dict:
+def _recheck(path, findings, result):
+    raw = path.read_bytes()
+    if result is None or sha256(raw).hexdigest() != result["truth_sha256"]:
+        raise ValueError("Reference file does not match the latest evaluation")
+    truth = parse_truth(raw)
+    actual = evaluate(findings, truth)
+    if any(result.get(k) != v for k, v in actual.items() if k != "comparisons"):
+        raise ValueError("Saved evaluation differs from the recomputed score")
+    lines = ["", "### Independent score check", "",
+             "The reference file digest and full-run score agree with the saved evaluation. "
+             "Source omissions use the saved comparison results."]
+    annotated = [a for a in truth if a.get("technique")]
+    if not annotated:
+        return lines + ["", "No reference techniques supplied. Coverage is unmeasured."]
+    matched = {m["action_id"]: m["finding_id"] for m in actual["matches"]}
+    index = {f["finding_id"]: f for f in findings}
+    lines += ["", "### ATT&CK evidence by reference action", "",
+              "| Technique | Reference action | Support | Cited finding |", "|---|---|---|---|"]
+    for action in annotated:
+        key = action["action_id"]
+        finding = index.get(matched.get(key))
+        supported = finding and finding.get("technique") == action["technique"] and finding["event_ids"]
+        status = "Supported" if supported else "Unsupported"
+        link = f"[{finding['finding_id']}](#{finding['finding_id']})" if supported else "—"
+        lines.append(f"| {_text(action['technique'])} | {_text(key)} | {status} | {link} |")
+    return lines
+
+
+def review(run: Path, out: Path, *, truth: Path | None = None) -> dict:
     """Audit every supporting and conflicting record before publishing a new report."""
     if out.resolve().is_relative_to(run.resolve()):
         raise ValueError("Write the report outside the frozen run")
@@ -143,6 +172,8 @@ def review(run: Path, out: Path) -> dict:
     refs, count = _citations(run, findings, evidence)
     result = latest(run, meta)
     evaluation = _evaluation(meta, findings, result)
+    if truth is not None:
+        evaluation.extend(_recheck(truth, findings, result))
     matches = {m["finding_id"]: m["action_id"] for m in result["matches"]} if result else {}
     traceability = "100.00%" if findings else "N/A"
     lines = [
@@ -151,7 +182,7 @@ def review(run: Path, out: Path) -> dict:
         f"{meta['event_count']} observations · {len(findings)} findings · {count} citations · "
         f"Finding traceability {traceability}", "",
         "Traceability covers frozen observations and their input locations. "
-        "This review does not reopen original evidence or answer keys.", "",
+        "The original evidence files remain unopened.", "",
         "## Evidence and gaps", "", f"Excluded sources · {_names(meta['omitted'])}", "",
         "| Evidence | Host | Source | File | Status | Accepted | Skipped | Rejected | Correction |",
         "|---|---|---|---|---|---:|---:|---:|---:|",
@@ -168,7 +199,8 @@ def review(run: Path, out: Path) -> dict:
     for f in findings:
         key = f["finding_id"]
         route = f["host"] + (" → " + f["peer"] if f["peer"] else "")
-        lines += [f"### {_text(f['action'])} · {_text(f['object'])}", "",
+        lines += [f'<a id="{escape(key, quote=True)}"></a>', "",
+                  f"### {_text(f['action'])} · {_text(f['object'])}", "",
                   f"{_text(f['utc'] or 'Undated')} · {_text(f['precision'])} · {_text(route)} · "
                   f"{_text(f['assessment'])} · Rule {_text(f['rule_version'])}", "",
                   f"Finding {_text(key)}" + (f" · Matched action {_text(matches[key])}" if key in matches else ""),

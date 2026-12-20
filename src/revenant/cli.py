@@ -36,6 +36,7 @@ def arguments():
     export = commands.add_parser("export", help="Export all matching observations to CSV")
     report = commands.add_parser("review", help="Audit citations and write a standalone Markdown report")
     report.add_argument("--out", type=Path, required=True, help="New Markdown file outside the run")
+    report.add_argument("--truth", type=Path, help="Recheck the full-run score and show labeled technique evidence")
     for key in ("host", "source", "assessment", "q", "start", "end"):
         export.add_argument("--" + key, default="")
     export.add_argument("--out", type=Path, required=True, help="New CSV file")
@@ -119,7 +120,7 @@ def main(argv=None):
             print("Run manifest and frozen outputs verified.")
         elif args.command == "review":
             from .review import review
-            print(json.dumps(review(args.run, args.out)))
+            print(json.dumps(review(args.run, args.out, truth=args.truth)))
         elif args.command == "score":
             from .scoring import score
             print(json.dumps(score(args.run, args.truth, args.against), indent=2))
