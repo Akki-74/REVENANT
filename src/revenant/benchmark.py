@@ -90,6 +90,11 @@ def _case(entry, seen):
         if item["accepted"] > 0:
             reserve("input digest", item["sha256"])
             sources.add(item["source"])
+        elif entry.get("empty_projections") and item["read"] == 0:
+            # A pinned full export with no in-scope rows is still an omission
+            # condition. Empty projection bytes cannot identify that export.
+            reserve("input digest", entry["empty_projections"][item["source"]])
+            sources.add(item["source"])
     if meta["omitted"] or len(sources) < 2:
         raise ValueError("Expected a full run with at least two contributing sources")
 

@@ -50,6 +50,7 @@ def arguments():
     population = benchmark.add_mutually_exclusive_group()
     population.add_argument("--session", choices=SESSIONS, action="append", help="Select development sessions")
     population.add_argument("--holdout", action="store_true", help="Evaluate both predeclared unused sessions")
+    population.add_argument("--paired", action="store_true", help="Compare launch-1 and intent-1 on S1, S3 and S5")
     benchmark.add_argument("--download", action="store_true", help="Fetch missing pinned public CSVs via HTTPS")
     collect = commands.add_parser("collect-lab", help="Collect four controlled loopback sessions on this machine")
     collect.add_argument("--out", type=Path, required=True, help="Fresh capture directory")
@@ -131,8 +132,10 @@ def main(argv=None):
                                            download=args.download), indent=2))
         elif args.command == "benchmark":
             from .study import build
-            result = build(args.out, args.cache, args.session, args.download, holdout=args.holdout)
+            result = build(args.out, args.cache, args.session, args.download,
+                           holdout=args.holdout, paired=args.paired)
             print(json.dumps({"case_count": result["case_count"], "timing": result["timing"],
+                              **({"baseline": result["baseline"]["overall"]} if args.paired else {}),
                               "overall": result["overall"]}, indent=2))
         elif args.command == "collect-lab":
             from .lab import capture
