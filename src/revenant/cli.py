@@ -44,6 +44,10 @@ def arguments():
     public.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
     public.add_argument("--dataset", choices=DATASETS, action="append", help="Repeat to select multiple cases")
     public.add_argument("--download", action="store_true", help="Fetch missing pinned public sources via HTTPS")
+    transfer = commands.add_parser("transfer", help="Check the intent rule on a separate unscored Plaso timeline")
+    transfer.add_argument("--out", type=Path, required=True, help="Fresh output directory")
+    transfer.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
+    transfer.add_argument("--download", action="store_true", help="Fetch only the pinned timeline range")
     benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
     benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
     benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
@@ -130,6 +134,9 @@ def main(argv=None):
         elif args.command == "public":
             print(json.dumps(build_library(args.out, args.cache, args.dataset or DATASETS,
                                            download=args.download), indent=2))
+        elif args.command == "transfer":
+            from .datasets.transfer import build
+            print(json.dumps(build(args.out, args.cache, args.download), indent=2))
         elif args.command == "benchmark":
             from .study import build
             result = build(args.out, args.cache, args.session, args.download,
