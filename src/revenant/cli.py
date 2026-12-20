@@ -24,16 +24,18 @@ def arguments():
     run = commands.add_parser("run", help="Reconstruct one case in a fresh directory")
     run.add_argument("--omit", action="append", choices=sorted(SOURCES), default=[])
     experiment = commands.add_parser("experiment", help="Reconstruct full and reduced cases, then score")
-    for cmd in (run, experiment):
+    field = commands.add_parser("field-study", help="Compare a supplied two-host session with the synthetic demo")
+    for cmd in (run, experiment, field):
         cmd.add_argument("--case", type=Path, required=True, help="Input manifest.json")
         cmd.add_argument("--out", type=Path, required=True, help="New output directory")
         cmd.add_argument("--mapping", type=Path, help="Independent analyst mapping-1 JSON")
+    for cmd in (run, experiment):
         cmd.add_argument("--launch-rule", choices=LAUNCH_RULES, default="intent-1",
                          help="Use intent-1 (default), legacy launch-1 or experimental episode-1")
     check = commands.add_parser("verify", help="Verify a run manifest and all frozen artifacts")
     score = commands.add_parser("score", help="Evaluate frozen findings against a separate answer key")
     score.add_argument("--against", type=Path, action="append", default=[], help="Reduced run for comparison")
-    for cmd in (score, experiment):
+    for cmd in (score, experiment, field):
         cmd.add_argument("--truth", type=Path, required=True, help="Reference actions CSV")
     export = commands.add_parser("export", help="Export all matching observations to CSV")
     report = commands.add_parser("review", help="Audit citations and write a standalone Markdown report")
@@ -140,6 +142,10 @@ def main(argv=None):
         elif args.command == "score":
             from .scoring import score
             print(json.dumps(score(args.run, args.truth, args.against), indent=2))
+        elif args.command == "field-study":
+            from .field import build
+            result = build(args.case, args.truth, args.out, mapping=_mapping(args))
+            print(json.dumps({k: result[k]["metrics"] for k in ("field", "control")}, indent=2))
         elif args.command == "experiment":
             print(json.dumps(experiment(args.case, args.out, args.truth, launch_rule=args.launch_rule,
                                         mapping=_mapping(args)), indent=2))
