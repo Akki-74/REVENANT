@@ -95,6 +95,23 @@ def test_reviewer_rechecks_truth_and_rejects_changed_scores(tmp_path, monkeypatc
     assert not (tmp_path / "bad.md").exists()
 
 
+def test_coverage_links_only_cited_matches_with_the_same_reference_label(tmp_path):
+    from revenant.scoring import evaluate, parse_truth
+    key = tmp_path / "labeled.csv"
+    key.write_text("action_id,action,host,peer,object,utc,technique\n"
+                   "A01,document_open,WS01,,Example,2026-01-01T00:00:00Z,example\n")
+    finding = {"finding_id": "f-example", "action": "document_open", "host": "WS01", "peer": "",
+               "object": "Example", "utc": "2026-01-01T00:00:00Z", "precision": "second",
+               "assessment": "single-source", "event_ids": ["ev-example"]}
+    for label in ("example", "other"):
+        finding["technique"] = label
+        saved = evaluate([finding], parse_truth(key.read_bytes()))
+        saved["truth_sha256"] = digest(key)
+        matrix = "\n".join(reports._recheck(key, [finding], saved))
+        assert ("[f-example](#f-example)" in matrix) == (label == "example")
+        assert ("| Unsupported |" in matrix) == (label == "other")
+
+
 @pytest.mark.parametrize("damage", ["run", "score", "wrong_run", "unknown_match", "orphan", "conflict"])
 def test_invalid_review_never_publishes_a_report(tmp_path, monkeypatch, damage):
     run, out = tmp_path / "run", tmp_path / "review.md"

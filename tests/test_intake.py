@@ -208,3 +208,16 @@ def test_program_inventory_never_becomes_execution(tmp_path):
     reconstruct(manifest(tmp_path, item), out, launch_rule="intent-1")
     assert {r["kind"] for r in query(out)["items"]} == {"amcache_inventory", "shimcache_inventory"}
     assert read(out / "findings.json") == []
+
+
+def test_channel_record_id_reuse_on_different_hosts(tmp_path):
+    items = []
+    for host, channel in (("WS01", "Security"), ("WS02", "Security"),
+                          ("WS03", "Microsoft-Windows-PowerShell/Operational")):
+        row = {"LogName": channel, "MachineName": host, "RecordId": 42, "TimeCreated": ROW["timestamp"]}
+        items.append(evidence(tmp_path, jsonl(row), host + "-log", host=host, profile="windows"))
+    case = intake.load_case(manifest(tmp_path, *items))
+    assert not case["rejections"]
+    assert len({r["event_id"] for r in case["events"]}) == 3
+    assert {r["host"] for r in case["events"]} == {"WS01", "WS02", "WS03"}
+    assert all(r["details"]["RecordId"] == 42 and r["locator"] == "line:1" for r in case["events"])
