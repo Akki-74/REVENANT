@@ -3,10 +3,20 @@
 import csv
 import io
 import json
+import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 
+_SNAPSHOTS = {
+    "volatility_thread": ("thread_snapshot", {"TID"}),
+    "volatility_region": ("memory_region_snapshot", {"RegionId", "Size"}),
+    "volatility_module": ("module_snapshot", {"Name", "Size"}),
+    "volatility_connection": ("connection_snapshot", {"Proto", "LocalAlias", "RemoteAlias", "State"}),
+}
+_METADATA_TIMES = {"CreateTime", "ExitTime", "LoadTime"}
 PROFILES = {"windows": "windows", "plaso": "disk", "volatility": "memory", "flow": "network"}
+PROFILES.update(dict.fromkeys(_SNAPSHOTS, "memory"))
 
 
 def _unique(pairs):
@@ -69,6 +79,56 @@ def _required(row, key):
     return value
 
 
+def _alias(row, field):
+    value = _required(row, field)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", value):
+        raise ValueError(f"expected a short alias in {field}")
+    return value
+
+
+def _number(row, field, maximum):
+    value = str(row.get(field))
+    if not re.fullmatch(r"[0-9]{1,20}", value) or int(value) > maximum:
+        raise ValueError(f"invalid {field}")
+    return int(value)
+
+
+def _snapshot(row, item, profile):
+    """Retain only the documented projection. Snapshot state never anchors an action."""
+    kind, fields = _SNAPSHOTS[profile]
+    if row.keys() - fields - {"PID"} - _METADATA_TIMES:
+        raise ValueError("unexpected column in sanitized memory projection")
+    for key in sorted(_METADATA_TIMES):
+        if row.get(key) not in (None, ""):
+            try:
+                datetime.fromisoformat(_required(row, key))
+            except ValueError as exc:
+                raise ValueError(f"invalid {key}") from exc
+    image = _alias(item, "image_id" if "image_id" in item else "evidence_id")
+    pid = _number(row, "PID", 2**32 - 1)
+    details = {**row, "pid": pid, "image_id": image}
+    if profile == "volatility_thread":
+        details["tid"] = _number(row, "TID", 2**32 - 1)
+        name = f"Thread {details['tid']}"
+    elif profile == "volatility_region":
+        name = _alias(row, "RegionId")
+    elif profile == "volatility_module":
+        name = _required(row, "Name")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", name):
+            raise ValueError("expected a module basename or alias")
+    else:
+        protocol = _alias(row, "Proto")
+        local, remote = _alias(row, "LocalAlias"), _alias(row, "RemoteAlias")
+        if "State" in row:
+            _alias(row, "State")
+        name = f"{protocol} {local} → {remote}"
+    if profile == "volatility_region" or "Size" in row:
+        if not _number(row, "Size", 2**64 - 1):
+            raise ValueError("expected positive Size in bytes")
+    return {"kind": kind, "object": name, "timestamp": item.get("snapshot_at"),
+            "time_meaning": "snapshot", "details": details}
+
+
 def adapt(row: dict, item: dict) -> dict:
     """Map documented export columns. Never infer completion from metadata."""
     profile = item.get("profile", "canonical")
@@ -78,6 +138,8 @@ def adapt(row: dict, item: dict) -> dict:
             row["details"] = decode_json(row.get("details") or "{}")
         return row
 
+    if profile in _SNAPSHOTS:
+        return _snapshot(row, item, profile)
     result = {"details": row}
     if profile == "windows":
         if row.get("MachineName", item["host"]) != item["host"]:

@@ -94,3 +94,25 @@ The importer infers precision from the timestamp. If a source padded a coarse va
 Each accepted row has an evidence ID and a one-based `line:N` locator. For multiline CSV records, this is the last physical line of the record. Stable event IDs derive from case ID, evidence ID, locator, and subrecord index. Reordering the file changes those references. Preserve the original bytes and assign fresh evidence IDs to new exports.
 
 Blank lines count as skipped. Malformed JSONL rows, invalid fields, and CSV column-count errors produce rejection records with a locator and reason. A malformed CSV structure or header aborts the run because subsequent record boundaries may be unreliable.
+
+## Additional memory snapshots
+
+Use a separate `memory` evidence item for each sanitized CSV or JSONL projection. These four profiles describe inventory at acquisition. They never create new actions or establish when a process started, a module loaded, or a connection opened. The existing `volatility` process profile retains its original behavior.
+
+| Profile | Required columns | Optional columns | Observation |
+|---|---|---|---|
+| `volatility_thread` | `PID`, `TID` | | `thread_snapshot` |
+| `volatility_region` | `PID`, `RegionId`, `Size` | | `memory_region_snapshot` |
+| `volatility_module` | `PID`, `Name` | `Size` | `module_snapshot` |
+| `volatility_connection` | `PID`, `Proto`, `LocalAlias`, `RemoteAlias` | `State` | `connection_snapshot` |
+
+Set `image_id` on each evidence item from the same image to a shared alias such as `RAM-01`. If absent, REVENANT uses that item's `evidence_id`. Supply the image acquisition time in `snapshot_at` with an explicit time zone. The observation stays undated if this field is absent. The separate `collected_at` value records receipt or export collection. Optional ISO `CreateTime`, `ExitTime` and `LoadTime` columns remain in `details` and never substitute for acquisition time.
+
+Use unsigned decimal 32-bit process and thread IDs and positive decimal sizes in bytes. Aliases, region identifiers, protocols and states use up to 64 ASCII letters, digits, underscores or hyphens and start with a letter or digit. A module basename can also contain periods and has a 128-character limit. Replace endpoint addresses with aliases before import. Exclude private identifiers, paths, addresses, raw memory and all other columns.
+
+This synthetic CSV demonstrates the connection projection.
+
+```csv
+PID,Proto,LocalAlias,RemoteAlias,State
+33,TCP,CLIENT,SERVER,ESTABLISHED
+```
