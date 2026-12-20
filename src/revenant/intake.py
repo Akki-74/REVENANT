@@ -41,6 +41,54 @@ def _iso(raw) -> tuple[datetime, str]:
     return datetime.fromisoformat(raw), precision
 
 
+def _validate_transfers(entry, collected):
+    transfers = entry.get("transfers", [])
+    if not isinstance(transfers, list):
+        raise ValueError("transfers must be an array")
+    holder = None
+    for item in transfers:
+        if not isinstance(item, dict) or item.keys() - {"at", "from", "to", "note"}:
+            raise ValueError("invalid transfer fields")
+        sender, receiver = _text(item, "from"), _text(item, "to")
+        if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", alias)
+               for alias in (sender, receiver)):
+            raise ValueError("expected custodian aliases for transfer")
+        if sender.casefold() == receiver.casefold() or (holder is not None and sender != holder):
+            raise ValueError("transfer must continue the chain to a different custodian")
+        stamp = _text(item, "at")
+        when, precision = _iso(stamp)
+        if not stamp.endswith(("Z", "+00:00")) or precision in ("minute", "nanosecond"):
+            raise ValueError("transfer requires UTC seconds with at most six fractional digits")
+        if when < collected:
+            raise ValueError("transfer predates collection or the preceding transfer")
+        if "note" in item:
+            note = _text(item, "note")
+            if not note.isprintable() or len(note) > 240:
+                raise ValueError("transfer note must be a single line of at most 240 characters")
+        collected, holder = when, receiver
+
+
+def custody_entries(evidence, began, checked, completed):
+    """Declare prior transfers in time order, then record the local handling stages."""
+    def base(item):
+        return {key: item[key] for key in ("evidence_id", "collector", "sha256")}
+
+    prior = [{**base(item), "stage": "transfer", **transfer}
+             for item in evidence for transfer in item.get("transfers", [])]
+    for event in sorted(prior, key=lambda row: datetime.fromisoformat(row["at"])):
+        if datetime.fromisoformat(event["at"]) > datetime.fromisoformat(began):
+            raise ValueError(f"{event['evidence_id']}: transfer follows local receipt")
+        yield event
+    for stage, at in (("manifest_received", began), ("verification", checked), ("analysis", completed)):
+        for item in evidence:
+            if stage == "analysis" and item["status"] == "omitted":
+                continue
+            event = {**base(item), "stage": stage, "at": at}
+            if stage != "manifest_received":
+                event["status"] = item["status"]
+            yield event
+
+
 def _time(row: dict, item: dict) -> tuple[str | None, str]:
     if "timestamp" not in row:
         raise ValueError("missing timestamp (use null for undated)")
@@ -75,7 +123,8 @@ def _prepare(root: Path, entry: dict, omit: set[str]) -> tuple[dict, bytes | Non
         raise ValueError("profile incompatible with source")
     _text(entry, "host")
     _text(entry, "collector")
-    _iso(_text(entry, "collected_at"))
+    collected, _ = _iso(_text(entry, "collected_at"))
+    _validate_transfers(entry, collected)
     if entry.get("snapshot_at") is not None:
         _iso(entry["snapshot_at"])
     offset = entry.get("clock_offset_ms", 0)

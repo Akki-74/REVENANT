@@ -12,7 +12,7 @@ import duckdb
 
 from . import __version__, intent, launches
 from .correlation import RULE_VERSION, WINDOW_SECONDS, correlate
-from .intake import load_case
+from .intake import custody_entries, load_case
 from .store import build_db, canonical, csv_text
 
 OUTPUTS = ("case.duckdb", "events.parquet", "findings.json", "timeline.csv", "summary.md",
@@ -152,17 +152,10 @@ def reconstruct(case: Path, out: Path, omit=(), *, launch_rule=launches.RULE_VER
         write(root / "rejections.jsonl", "".join(canonical(row) + "\n" for row in data["rejections"]))
         with (root / "custody.jsonl").open("x", encoding="utf-8", newline="\n") as ledger:
             previous = None
-            for stage, at in (("manifest_received", began), ("verification", checked), ("analysis", now())):
-                for e in evidence:
-                    if stage == "analysis" and e["status"] == "omitted":
-                        continue
-                    entry = {"at": at, "stage": stage, "run_id": meta["run_id"],
-                             "evidence_id": e["evidence_id"], "collector": e["collector"],
-                             "sha256": e["sha256"], "previous": previous}
-                    if stage != "manifest_received":
-                        entry["status"] = e["status"]
-                    previous = fingerprint(entry)
-                    ledger.write(canonical({**entry, "entry_sha256": previous}) + "\n")
+            for event in custody_entries(evidence, began, checked, now()):
+                entry = {**event, "run_id": meta["run_id"], "previous": previous}
+                previous = fingerprint(entry)
+                ledger.write(canonical({**entry, "entry_sha256": previous}) + "\n")
         meta["outputs"] = {name: digest(root / name) for name in OUTPUTS}
         meta["manifest_sha256"] = fingerprint(meta)
         write(root / MANIFEST, json.dumps(meta, ensure_ascii=False, sort_keys=True, indent=2) + "\n")

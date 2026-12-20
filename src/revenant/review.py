@@ -8,6 +8,7 @@ import re
 
 import duckdb
 
+from .intake import custody_entries
 from .pipeline import fingerprint, read, verify, write
 from .scoring import latest
 
@@ -61,6 +62,7 @@ def _citations(run, findings, evidence):
 
 def _custody(run, meta, evidence):
     previous = None
+    events, transfers = [], []
     stages = Counter()
     with (run / "custody.jsonl").open(encoding="utf-8") as ledger:
         for line in ledger:
@@ -71,8 +73,21 @@ def _custody(run, meta, evidence):
                     or entry["run_id"] != meta["run_id"] or not item or entry["sha256"] != item["sha256"]):
                 raise ValueError("Custody history does not match this run")
             previous = checksum
-            stages[entry["at"], entry["stage"]] += 1
-    return [f"- {_text(at)} · {_text(stage)} · {count} entries" for (at, stage), count in stages.items()]
+            events.append({k: v for k, v in entry.items() if k not in ("previous", "run_id")})
+            if entry["stage"] != "transfer":
+                stages[entry["at"], entry["stage"]] += 1
+    times = {stage: at for at, stage in stages}
+    expected = custody_entries(meta["evidence"], meta["created_at"], times.get("verification"), times.get("analysis"))
+    if events != list(expected):
+        raise ValueError("Custody entries disagree with the manifest")
+    for event in events:
+        if event["stage"] == "transfer":
+            note = " · " + _text(event["note"]) if "note" in event else ""
+            transfers.append(f"- {_text(event['at'])} · {_text(event['evidence_id'])} · "
+                             f"{_text(event['from'])} → {_text(event['to'])}{note}")
+    return ["### Prior transfers declared by the supplier", "",
+            *(transfers or ["No prior transfers declared."]), "", "### Local handling", "",
+            *(f"- {_text(at)} · {_text(stage)} · {count} entries" for (at, stage), count in stages.items())]
 
 
 def _evaluation(meta, findings, result):
@@ -146,7 +161,7 @@ def review(run: Path, out: Path) -> dict:
                                           "accepted", "skipped", "rejected")]
         lines.append("| " + " | ".join(cells) + f" | {item['clock_offset_ms']:+} ms |")
     lines += ["", *(_text(text) for text in meta["limitations"]), "",
-              "## Local custody", "", *_custody(run, meta, evidence), "",
+              "## Custody history", "", *_custody(run, meta, evidence), "",
               "## Evaluation", "", *evaluation, "", "## Findings in UTC order", ""]
     if not findings:
         lines.append("No supported action was inferred.")

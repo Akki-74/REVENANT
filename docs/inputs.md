@@ -14,6 +14,7 @@ Use a UTF-8 JSON object with a nonempty `case_id`, `title`, and `evidence` array
 | `path` | File relative to the manifest directory. Use forward slashes for portability. Paths must stay inside the case. |
 | `sha256`, `size_bytes` | 64 hex digits and the exact byte count of the supplied file |
 | `collector`, `collected_at` | Collector name and ISO timestamp with zone |
+| `transfers` | Optional ordered array of prior transfers for this evidence item |
 | `clock_offset_ms` | Optional signed integer added to UTC. For a host running two seconds fast, use `-2000`. Default is zero. |
 | `format` | `jsonl` by default, or `csv` |
 | `profile` | `canonical` by default, or one of the projections below |
@@ -27,6 +28,23 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\fixtures\demo\windows.jsonl
 ```
 
 Record the expected values when preparing the case. Resolve unexpected changes before updating a manifest. The importer verifies all included bytes against the manifest before parsing the first observation. A mismatch, duplicate evidence ID, or missing required file aborts intake. An intentionally omitted source is listed separately and its file is never read. The manifest is the trust anchor, so retain a separate trusted copy.
+
+### Prior custody transfers
+
+Include only documented handoffs. Omit `transfers` or use `[]` if no history is available. The following synthetic fragment shows two transfers on one evidence item.
+
+```json
+{
+  "transfers": [
+    {"at": "2026-11-12T09:20:00Z", "from": "LAB-01", "to": "STORE-02", "note": "Sealed copy received"},
+    {"at": "2026-11-12T10:00:00Z", "from": "STORE-02", "to": "REVIEW-03"}
+  ]
+}
+```
+
+Use distinct custodian aliases for `from` and `to`. They start with a letter or digit and contain up to 64 ASCII letters, digits, periods, underscores or hyphens. Each later sender must match the preceding recipient exactly. The collector can be a tool, so identify the first sender independently. The optional `note` is a single printable line of up to 240 characters. Keep names and sensitive details out of these fields.
+
+Supply `at` in UTC with seconds, up to six fractional digits and a `Z` or `+00:00` suffix. Times must fall between collection and local receipt, in nondecreasing order. REVENANT preserves the supplied history in the run manifest and chains it into `custody.jsonl` before local intake. The reviewer report distinguishes supplier declarations from local handling. Declared transfers remain visible for omitted sources. A digest protects the recorded history relative to the manifest but cannot authenticate a handoff.
 
 ## Canonical observations
 
