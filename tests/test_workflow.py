@@ -69,6 +69,36 @@ def app_case(tmp_path):
     return create_app(run), run
 
 
+def test_rejected_rows_are_paginated_and_explain_the_input_error(tmp_path):
+    folder = shutil.copytree(CASE.parent, tmp_path / "case")
+    manifest = folder / "manifest.json"
+    data = read(manifest)
+    item = data["evidence"][0]
+    path = folder / item["path"]
+    with path.open("ab") as f:
+        f.write(b'{}\n' * 26)
+    item.update(size_bytes=path.stat().st_size, sha256=digest(path))
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    run = tmp_path / "run"
+    assert main(["run", "--case", str(manifest), "--out", str(run)]) == 0
+    app = create_app(run)
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+            page = (await c.get("/api/rejections")).json()
+            end = (await c.get("/api/rejections?offset=25")).json()
+            assert page["total"] == end["total"] == 26
+            assert len(page["items"]) == 25 and len(end["items"]) == 1
+            rows = page["items"] + end["items"]
+            assert len({r["locator"] for r in rows}) == 26
+            assert all(r["reason"] and r["evidence_id"] == item["evidence_id"] for r in rows)
+            assert (await c.get("/api/rejections?offset=26")).json()["items"] == []
+            assert (await c.get("/api/rejections?limit=501")).status_code == 422
+            assert (await c.get("/api/rejections?case=unavailable")).status_code == 404
+
+    asyncio.run(check())
+
+
 def test_a5_pagination_citations_and_export(app_case, tmp_path):
     app, run = app_case
     selection = {"host": "WS01", "start": "2026-11-12T09:12:00Z", "end": "2026-11-12T09:12:55Z"}

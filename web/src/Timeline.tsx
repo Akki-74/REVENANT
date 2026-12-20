@@ -100,7 +100,7 @@ function FiltersBar({data, filters, change}: {data:CaseData,filters:Filters,chan
   return <div className="tools">
     <div className="search">
       <Search size={16}/>
-      <input type="search" placeholder="Search records" aria-label="Search records" value={filters.q} onChange={e => set('q')(e.target.value)}/>
+      <input type="search" autoComplete="off" placeholder="Search records" aria-label="Search records" value={filters.q} onChange={e => set('q')(e.target.value)}/>
     </div>
     <Select title={data.kind==='lab'?'Endpoint':'Host'} value={filters.host} items={unique(data.evidence.map(x=>x.host))} onChange={set('host')}/>
     <Select title="Source" value={filters.source} items={unique(data.evidence.map(x=>x.source))} onChange={set('source')}/>
@@ -120,6 +120,16 @@ function FiltersBar({data, filters, change}: {data:CaseData,filters:Filters,chan
 
 function Empty({children}: {children:ReactNode}) {
   return <div className="empty" role="status"><Clock3/>{children}</div>
+}
+
+export function Pagination({offset,count,total,move}:{
+  offset:number, count:number, total:number, move:(offset:number)=>void
+}) {
+  return <div className="paging">
+    <span role="status">{offset+1}–{offset+count} of {total}</span>
+    <button className="icon" aria-label="Previous page" disabled={!offset} onClick={()=>move(offset-PAGE_SIZE)}><ChevronLeft size={16}/></button>
+    <button className="icon" aria-label="Next page" disabled={offset+count >= total} onClick={()=>move(offset+PAGE_SIZE)}><ChevronRight size={16}/></button>
+  </div>
 }
 
 type TimelineProps = Inspect & {
@@ -164,11 +174,7 @@ export function Timeline({data, page, error, filters, change, offset, move, sele
               </button>
             </div>
           })}
-          <div className="paging">
-            <span>{offset+1}–{offset+records.length} of {page.total}</span>
-            <button className="icon" aria-label="Previous page" disabled={!offset} onClick={()=>move(offset-PAGE_SIZE)}><ChevronLeft size={16}/></button>
-            <button className="icon" aria-label="Next page" disabled={offset + records.length >= page.total} onClick={()=>move(offset+PAGE_SIZE)}><ChevronRight size={16}/></button>
-          </div>
+          <Pagination offset={offset} count={records.length} total={page.total} move={move}/>
         </>}
     </section>
   </div>

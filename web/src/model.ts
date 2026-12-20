@@ -45,6 +45,7 @@ export interface Evidence {
   clock_offset_ms: number
   path: string
   sha256: string
+  transfers?: {at:string, from:string, to:string, note?:string}[]
 }
 interface Comparison {
   omitted: string
@@ -155,6 +156,22 @@ export type View = 'Timeline' | 'Findings' | 'Evidence' | 'Evaluation'
 export type Selection = {finding: Finding, event?: string} | {finding?: undefined, event: string}
 export const initialFilters = {q: '', host: '', source: '', assessment: '', start: '', end: ''}
 export type Filters = typeof initialFilters
+export type TimelineState = {filters:Filters, offset:number}
+
+// Keep searches in the mounted case. A citation selects a record independently
+// of the current page. Only explicit layer links request a change of source.
+export function timelineForRoute(route:string, current:TimelineState={filters:initialFilters,offset:0}) {
+  const params = new URLSearchParams(route.split('?')[1])
+  const source = params.get('source')
+  if (params.get('view') !== 'Timeline' || !source || !['windows','disk','memory','network'].includes(source)
+      || source === current.filters.source) return current
+  return {filters:{...current.filters,source},offset:0}
+}
+
+export function linkedObservation(params:URLSearchParams) {
+  const id = params.get('id') || params.get('q') || ''
+  return params.get('view') === 'Timeline' && /^ev-[a-f0-9]{24}$/.test(id) ? id : undefined
+}
 
 // Case changes reload the app. Hash navigation within that case keeps the same query.
 export function caseURL(path: string, search = location.search) {

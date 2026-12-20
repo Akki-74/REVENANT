@@ -1,5 +1,7 @@
 """Read-only HTTP views of explicitly selected, verified local cases."""
 
+import json
+from itertools import islice
 from pathlib import Path
 from typing import Annotated
 import duckdb
@@ -133,6 +135,15 @@ def create_app(root: Path | None = None, web: Path = WEB, *, library: Path | Non
     @app.get("/api/findings")
     def get_findings(slug: str = Depends(selected)):
         return cases[slug]["findings"]
+
+    @app.get("/api/rejections")
+    def rejections(offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=500),
+                   slug: str = Depends(selected)):
+        total = sum(e["rejected"] for e in cases[slug]["evidence"])
+        if offset >= total:
+            return {"total": total, "items": []}
+        with (paths[slug] / "rejections.jsonl").open(encoding="utf-8") as rows:
+            return {"total": total, "items": [json.loads(r) for r in islice(rows, offset, offset + limit)]}
 
     @app.get("/api/export.csv")
     def export(selection: Selection, slug: str = Depends(selected)):

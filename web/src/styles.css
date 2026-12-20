@@ -164,6 +164,18 @@ body:has(dialog[open]) { overflow:hidden }
 .manifest[open] summary > svg { transform:rotate(90deg) }
 .manifest dl { padding:10px 20px 20px 52px }
 .manifest dd { text-align:left }
+.transfers { margin:0; padding-left:1.5rem; line-height:1.6 }
+.transfers li + li { margin-top:10px }
+.transfers p,.transfers time { color:var(--muted) }
+.rejections { margin-top:16px }
+.rejections h2 > svg { color:var(--orange) }
+.rejections table { margin:0; white-space:normal; overflow-wrap:anywhere; line-height:1.5 }
+.rejections th,.rejections td { padding:10px 20px; vertical-align:top }
+.rejections thead th { width:22% }
+.rejections thead th:last-child { width:auto }
+.rejections tbody th { background:transparent; color:var(--ink) }
+.rejections tbody tr:first-child { color:inherit }
+.rejections .text-btn { margin:0 20px 14px }
 .evaluation .stats { padding:22px 20px; display:grid; gap:20px; grid-template-columns:repeat(4, 1fr); border-block:1px solid var(--line) }
 .stats span { color:var(--muted) }
 .stats b { display:block; font-size:26px; font-weight:530; margin-top:9px }
@@ -211,6 +223,9 @@ tbody tr:first-child { color:var(--mint) }
   .manifest summary .file { grid-row:2; grid-column:2/5 }
   .manifest summary .muted:not(.file) { display:none }
   .manifest dl { padding-inline:14px }
+  .rejections th,.rejections td { padding:8px; font-size:12px }
+  .rejections thead th { width:25% }
+  .rejections thead th:last-child { width:auto }
   .finding-row { grid-template-columns:1fr 1fr 14px; padding:14px; gap:12px }
   .finding-row .finding-name { grid-column:1; grid-row:1 }
   .finding-row > svg { grid-column:3; grid-row:1 }

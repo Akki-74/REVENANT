@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {elapsedMs, pairedBaseline, scoreChange} from '../src/model.ts'
+import {elapsedMs, linkedObservation, pairedBaseline, scoreChange, timelineForRoute} from '../src/model.ts'
 import {availableLayers, benchmarkCase, captureLocation, caseLabel, caseLink, caseURL, clock, date, initialFilters, percentage, provenanceLink, referenceTimestamp, replayWindow, searchParams, secondDifference, timingCaption} from '../src/model.ts'
 
 test('elapsed time retains microseconds even across UTC second and date boundaries', () => {
@@ -92,7 +92,7 @@ test('replay keeps the selected finding visible when jumping across 537 findings
 
 test('requests and downloads keep filters within the selected case', () => {
   const search = '?case=WS+%26+FS&other=ignore'
-  for (const path of ['/api/case','/api/events/ev-22','/api/events?offset=25','/api/export.csv?q=a%2Bb','/api/findings']) {
+  for (const path of ['/api/case','/api/events/ev-22','/api/events?offset=25','/api/export.csv?q=a%2Bb','/api/findings','/api/rejections?offset=25&limit=25']) {
     const [, query] = caseURL(path, search).split('?')
     const params = new URLSearchParams(query)
     assert.equal(params.get('case'),'WS & FS')
@@ -103,6 +103,35 @@ test('requests and downloads keep filters within the selected case', () => {
   }
   assert.equal(caseLink('a&b',true),'/?case=a%26b#workspace')
   assert.equal(caseLink('a b',false),'/?case=a+b#overview')
+})
+
+test('a finding or citation opens without rewriting the in-memory timeline, page or export', () => {
+  const saved = {filters:{...initialFilters,q:'private',host:'A',source:'windows',assessment:'single-source',
+    start:'2026-01-23T12:34',end:'2026-01-23T18:45'},offset:25}
+  const before = searchParams(saved.filters).toString()
+  const event = 'ev-'+'a'.repeat(24)
+  let timeline = saved
+  for (const route of ['#workspace?view=Evaluation','#workspace?view=Findings&id=f-42',
+    '#workspace?view=Timeline&id='+event,'#workspace?view=Timeline&q='+event,'#overview','#workspace']) {
+    timeline = timelineForRoute(route,timeline)
+    assert.equal(timeline,saved)
+    assert.equal(searchParams(timeline.filters).toString(),before)
+  }
+  for (const key of ['id','q']) {
+    assert.equal(linkedObservation(new URLSearchParams({view:'Timeline',[key]:event})),event)
+    assert.equal(linkedObservation(new URLSearchParams({view:'Timeline',[key]:'private'})),undefined)
+  }
+  assert.equal(linkedObservation(new URLSearchParams({view:'Findings',id:event})),undefined)
+  assert.deepEqual(timelineForRoute('#workspace?view=Timeline&q=private'),{filters:initialFilters,offset:0})
+})
+
+test('a source layer link resets pagination only when changing to a supported source', () => {
+  const saved = {filters:{...initialFilters,host:'FS01',source:'disk'},offset:50}
+  for (const source of ['disk','unknown']) {
+    assert.equal(timelineForRoute('#workspace?view=Timeline&source='+source,saved),saved)
+  }
+  assert.deepEqual(timelineForRoute('#workspace?view=Timeline&source=network',saved),
+    {filters:{...saved.filters,source:'network'},offset:0})
 })
 
 test('source availability and case kind reflect the selected manifest', () => {

@@ -4,15 +4,42 @@ import {AlertCircle, ArrowRight, ChartColumn, ChevronRight, Database, Download, 
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './styles.css'
-import {benchmarkCase, captureLocation, caseURL, caseLabel, clock, date, initialFilters, label, offsetLabel, percentage, searchParams, timingCaption, unique, useJSON} from './model'
-import type {CaseData, Page, Selection, View} from './model'
+import {benchmarkCase, captureLocation, caseURL, caseLabel, clock, date, label, linkedObservation, offsetLabel, percentage, searchParams, timelineForRoute, timingCaption, unique, useJSON} from './model'
+import type {CaseData, Page, Selection, TimelineState, View} from './model'
 import {CopyId, Inspector, Status} from './Inspector'
-import {PAGE_SIZE, Timeline} from './Timeline'
+import {PAGE_SIZE, Pagination, Timeline} from './Timeline'
 import {CaseOrigin, CaseSwitcher} from './CaseLibrary'
 import {BenchmarkView, Review} from './Benchmark'
 
 const Experience = lazy(() => import('./Experience'))
 const tabs: Record<View,typeof Layers> = {Timeline:ListFilter, Findings:ScanLine, Evidence:Database, Evaluation:ChartColumn}
+
+type RejectionPage = {total:number, items:{evidence_id:string,locator:string,reason:string}[]}
+
+function RejectedRecords() {
+  const [offset,move] = useState(0)
+  const {data,error} = useJSON<RejectionPage>('/api/rejections?offset='+offset+'&limit='+PAGE_SIZE)
+  return <section className="panel rejections" aria-labelledby="rejected-title">
+    <div className="panel-head">
+      <h2 id="rejected-title"><AlertCircle size={17}/>Rejected records {data && <span className="count">{data.total}</span>}</h2>
+      <span className="muted">Excluded from the timeline</span>
+    </div>
+    {error ? <p className="inset" role="alert">{error}</p> :
+      !data ? <p className="inset muted" role="status">Loading rejected records…</p> :
+      !data.items.length ? <p className="inset muted" role="status">No records on this page.</p> :
+        <>
+          <table aria-labelledby="rejected-title">
+            <thead><tr><th scope="col">Evidence ID</th><th scope="col">Locator</th><th scope="col">Reason</th></tr></thead>
+            <tbody>{data.items.map((row,index)=><tr key={offset+index}>
+              <th scope="row" className="mono">{row.evidence_id}</th>
+              <td className="mono">{row.locator}</td><td>{row.reason}</td>
+            </tr>)}</tbody>
+          </table>
+          <Pagination offset={offset} count={data.items.length} total={data.total} move={move}/>
+        </>}
+    {offset>0 && (error || data?.items.length===0) && <button className="text-btn" onClick={()=>move(0)}>Return to first page</button>}
+  </section>
+}
 
 function EvidenceView({data}: {data:CaseData}) {
   const total = (field: 'accepted'|'skipped'|'rejected') => data.evidence.reduce((sum,e)=>sum + (e[field] ?? 0),0)
@@ -33,12 +60,21 @@ function EvidenceView({data}: {data:CaseData}) {
         <dt>SHA-256</dt><dd>{item.sha256}</dd>
         {item.status !== 'omitted' && <><dt>Input</dt><dd>{item.accepted} accepted · {item.skipped} skipped · {item.rejected} rejected</dd>
           {item.skipped > 0 && <><dt>Skipped</dt><dd>{Object.entries(item.skip_reasons).map(([name,n])=>label(name)+' · '+n).join(', ')}</dd></>}
-          {item.rejected > 0 && <><dt>Rejected</dt><dd>See rejections.jsonl for individual record locations and reasons.</dd></>}
+          {item.rejected > 0 && <><dt>Rejected</dt><dd>See Rejected records below for locations and reasons.</dd></>}
         </>}
+        {!!item.transfers?.length && <><dt>Custody transfers</dt><dd>
+          <ol className="transfers">{item.transfers.map((transfer,i)=><li key={i}>
+            <time dateTime={transfer.at}>{transfer.at}</time>
+            <div>From {transfer.from} to {transfer.to}</div>
+            {transfer.note && <p>{transfer.note}</p>}
+          </li>)}</ol>
+        </dd></>}
       </dl>
     </details>)}
     <div className="inset muted">Observation window · UTC <span className="mono">{data.first_utc || 'Unknown'} → {data.last_utc || 'Unknown'}</span></div>
-  </section><CaseOrigin data={data}/></>
+  </section>
+    {total('rejected')>0 && <RejectedRecords/>}
+    <CaseOrigin data={data}/></>
 }
 
 type ChannelPair = {
@@ -74,7 +110,7 @@ function ChannelComparison({check}: {check:NonNullable<CaseData['channel_check']
       <div className="table-wrap"><table>
         <thead><tr><th>Process · PID</th><th>Action</th><th>Sysmon · UTC</th><th>Security · UTC</th><th>Difference</th></tr></thead>
         <tbody>{differences.map(p=><tr key={p.event_id}>
-          <td><a className="text-btn" href={'#workspace?view=Timeline&q='+encodeURIComponent(p.event_id)}>{p.image} · {p.pid}<ArrowRight size={13}/></a></td>
+          <td><a className="text-btn" href={'#workspace?view=Timeline&id='+encodeURIComponent(p.event_id)}>{p.image} · {p.pid}<ArrowRight size={13}/></a></td>
           <td>{label(p.action)}</td>
           <td>{p.primary_utc}<small>Record {p.primary_locator.split('#record=')[1]}</small></td>
           <td>{p.reference_utc}<small>Record {p.reference_locator.split('#record=')[1]}</small></td>
@@ -149,27 +185,27 @@ function EvaluationView({data}: {data:CaseData}) {
   </section></>
 }
 
-function CaseView({data,route}: {data:CaseData,route:string}) {
+function CaseView({data,route,timeline,update}: {
+  data:CaseData,route:string,timeline:TimelineState,update:(next:TimelineState)=>void
+}) {
   const paramsIn = new URLSearchParams(route.split('?')[1])
   const initial = paramsIn.get('view') as View
-  const [view,setView] = useState<View>(Object.hasOwn(tabs, initial) ? initial : 'Timeline')
-  const q = paramsIn.get('q') || ''
-  const linkedEvent = /^ev-[a-f0-9]{24}$/.test(q) && initial === 'Timeline'
-  const [filters,setFilters] = useState({...initialFilters, source:paramsIn.get('source') || '', q})
-  const [offset,setOffset] = useState(0)
+  const view = Object.hasOwn(tabs, initial) ? initial : 'Timeline'
+  const linkedEvent = linkedObservation(paramsIn)
+  const {filters,offset} = timeline
   const [drawer,setDrawer] = useState(() =>
-    initial === 'Findings' && window.matchMedia('(max-width: 1040px)').matches &&
-    data.findings.some(f => f.finding_id === paramsIn.get('id')))
+    window.matchMedia('(max-width: 1040px)').matches && (!!linkedEvent ||
+      (view === 'Findings' && data.findings.some(f => f.finding_id === paramsIn.get('id')))))
   const dialog = useRef<HTMLDialogElement>(null)
   const first = data.findings.find(f=>f.finding_id === paramsIn.get('id')) ||
     data.findings.find(f=>f.action === 'file_save') || data.findings[0]
-  const [selection,setSelection] = useState<Selection|null>(linkedEvent ? {event:q} : first ? {finding:first} : null)
+  const [selection,setSelection] = useState<Selection|null>(linkedEvent ? {event:linkedEvent} : first ? {finding:first} : null)
   const params = searchParams(filters)
   const pageParams = new URLSearchParams(params)
   pageParams.set('offset',String(offset))
   pageParams.set('limit',String(PAGE_SIZE))
   const invalidTime = filters.start && filters.end && Date.parse(filters.start+'Z') > Date.parse(filters.end+'Z')
-  const {data:page,error} = useJSON<Page>(invalidTime ? '' : '/api/events?' + pageParams)
+  const {data:page,error} = useJSON<Page>(invalidTime || view !== 'Timeline' ? '' : '/api/events?' + pageParams)
   const verified = data.evidence.filter(e=>e.status === 'verified')
   const hosts = unique(verified.map(e=>e.host))
   const rejected = data.evidence.reduce((n,e)=>n + (e.rejected || 0),0)
@@ -190,8 +226,12 @@ function CaseView({data,route}: {data:CaseData,route:string}) {
     if (window.matchMedia('(max-width: 1040px)').matches) setDrawer(true)
   }
   function changeView(next: View) {
-    setView(next)
-    if (next === 'Findings' && first && !selection?.finding) setSelection({finding:first})
+    if (next === view) return
+    const params = new URLSearchParams({view:next})
+    if (next === 'Findings' && selection?.finding && view === 'Timeline') {
+      params.set('id',selection.finding.finding_id)
+    }
+    location.hash = '#workspace?'+params
   }
   const inspector = <Inspector data={data} selection={selection} select={select} close={()=>setDrawer(false)}/>
   const isTimeline = view === 'Timeline'
@@ -241,7 +281,7 @@ function CaseView({data,route}: {data:CaseData,route:string}) {
         </section> :
         <div className="layout">
           {isTimeline ? <Timeline data={data} page={page} error={invalidTime ? 'Start must be on or before end.' : error}
-            filters={filters} change={next=>{setFilters(next);setOffset(0)}} offset={offset} move={setOffset}
+            filters={filters} change={next=>update({filters:next,offset:0})} offset={offset} move={next=>update({filters,offset:next})}
             selection={selection} select={select}/> :
             <section className="panel">
               <div className="panel-head"><h2>Inferred actions<span className="count">{data.findings.length}</span></h2>
@@ -264,12 +304,20 @@ function CaseView({data,route}: {data:CaseData,route:string}) {
 function App() {
   const {data,error} = useJSON<CaseData>('/api/case')
   const [route, setRoute] = useState(location.hash)
+  const [timeline, setTimeline] = useState(()=>timelineForRoute(location.hash))
   useEffect(() => {
-    const change = () => {setRoute(location.hash); window.scrollTo(0,0)}
+    const change = () => {
+      const next = location.hash
+      setTimeline(previous=>timelineForRoute(next,previous))
+      setRoute(next)
+      window.scrollTo(0,0)
+    }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  if (data && route.startsWith('#workspace')) return <CaseView key={route} data={data} route={route}/>
+  if (data && route.startsWith('#workspace')) {
+    return <CaseView key={route} data={data} route={route} timeline={timeline} update={setTimeline}/>
+  }
   if (data) return <Suspense fallback={<div className="empty landing">Opening reconstruction…</div>}>
     <Experience data={data}/>
   </Suspense>
