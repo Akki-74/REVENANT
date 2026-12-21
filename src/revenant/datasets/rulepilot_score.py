@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from . import rulepilot as rp
 from ..pipeline import canonical, fingerprint, read, verify, write
+from ..review import review
 from ..store import csv_text, query
 
 
@@ -133,6 +134,44 @@ def _coverage(groups, supported):
             "coverage": len(groups & supported) / len(groups) if groups else None}
 
 
+def _matrix(root, folder, report, audit):
+    """Produce portable links to reviewed findings without copying source logs or answer text."""
+    labels = {"different": "Different technique", "exact": "Agreement", "abstained": "No assignment",
+              "non_process": "Outside process scope", "ambiguous": "Ambiguous", "missing": "Missing",
+              "conflict": "Identity conflict"}
+    totals = report["totals"]
+    linked = sum(totals[k] for k in ("exact", "different", "abstained"))
+    lines = ["# External Windows technique comparison", "",
+             f"{linked} of {totals['process_labels']} process labels link to a unique record. "
+             f"{totals['exact']} agree, {totals['different']} differ and {totals['abstained']} "
+             "have no candidate assignment.", "",
+             f"{totals['duplicates']} repeated entries count once. {totals['non_process']} other "
+             f"records are outside process scope. {totals['unlinked_predictions']} predictions "
+             "lack a linked positive reference. Their correctness is unknown.", ""]
+    for scope, name in (("all", "All reference techniques"), ("planned", "Predeclared techniques")):
+        metrics = report[scope]
+        lines += [f"**{name}** · {len(metrics['supported'])}/{metrics['total']} with at least one agreement", "",
+                  "Without agreement · " + (", ".join(metrics["unsupported"]) or "None"), ""]
+    lines += [*report["limits"], "", "## Evidence by external reference", "",
+              "Positions count records from one in each technique's answer file. Each link opens "
+              "the cited finding and its original Sysmon record number. The individual reviews "
+              "have no separate action diary, so they contain no timing score.", "",
+              "| Reference | Positions | Result | Candidate | Recording and finding |", "|---|---|---|---|---|"]
+    reviewed = set()
+    for row in audit:
+        target = "—"
+        if "finding" in row:
+            slug, key = row["slug"], row["finding"]
+            if slug not in reviewed:
+                review(root / slug / "run", folder / f"{slug}.md")
+                reviewed.add(slug)
+            target = f"[{slug} · {key}]({slug}.md#{key})"
+        positions = ", ".join(map(str, row["positions"]))
+        lines.append(f"| {row['reference']} | {positions} | {labels[row['status']]} | "
+                     f"{row.get('technique') or '—'} | {target} |")
+    write(folder / "matrix.md", "\n".join(lines) + "\n")
+
+
 def evaluate(root: Path, out: Path, path=None):
     if out.exists() or out.is_symlink() or out.resolve().is_relative_to(root.resolve()):
         raise ValueError("Choose a fresh report directory outside the frozen study")
@@ -165,6 +204,7 @@ def evaluate(root: Path, out: Path, path=None):
     with TemporaryDirectory(dir=out.parent, prefix=".external-") as stage:
         folder = Path(stage) / "report"
         folder.mkdir()
+        _matrix(root, folder, report, audit)
         write(folder / "results.json", canonical(report) + "\n")
         write(folder / "links.json", canonical(audit) + "\n")
         folder.rename(out)

@@ -117,6 +117,13 @@ def test_external_replay_when_cached(tmp_path):
     actual = read(out / "results.json")
     assert actual == read(VALIDATION / "rulepilot-results.json")
     assert fingerprint(read(out / "links.json")) == actual["audit_sha256"]
+    matrix = (out / "matrix.md").read_text(encoding="utf-8")
+    assert matrix.count("](recording-") == 51
+    for row in read(out / "links.json"):
+        if "finding" in row:
+            report = out / (row["slug"] + ".md")
+            assert f"({report.name}#{row['finding']})" in matrix
+            assert f'id="{row["finding"]}"' in report.read_text(encoding="utf-8")
     assert actual["totals"]["unique"] == sum(actual["totals"][k] for k in scorer._STATES)
     with pytest.raises(ValueError, match="fresh"):
         scorer.evaluate(frozen, out, path)
