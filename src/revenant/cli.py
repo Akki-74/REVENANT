@@ -57,6 +57,9 @@ def arguments():
     lifecycle.add_argument("--out", type=Path, required=True, help="Fresh output directory")
     lifecycle.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
     lifecycle.add_argument("--download", action="store_true", help="Fetch missing pinned Westminster CSVs")
+    freeze = commands.add_parser("rulepilot", help="Freeze the pinned Windows recordings before external scoring")
+    freeze.add_argument("--archive", type=Path, help="Published RulePilot ZIP, or use its cached digest")
+    freeze.add_argument("--out", type=Path, required=True, help="Fresh output directory")
     benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
     benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
     benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
@@ -168,6 +171,10 @@ def main(argv=None):
         elif args.command == "lifecycle":
             from .datasets.lifecycle import build
             report = build(args.out, args.cache, args.download)
+            print(json.dumps(report, indent=2))
+        elif args.command == "rulepilot":
+            from .datasets.rulepilot import freeze
+            report = freeze(args.out, args.archive)
             print(json.dumps(report, indent=2))
         elif args.command == "benchmark":
             from .study import build

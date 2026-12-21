@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "recording-01": {
+      "findings": 793,
+      "findings_sha256": "5743b82b66baaa7ca6ac41ed3b504c9aaa11bcd13de5b60422ea21ea0574ddcc",
+      "observations": 793,
+      "scanned": 46353,
+      "source_sha256": "5450e3cd78a5f04b71b0bd810581acf5358f9b123d64a9e2123dd471e63875b5",
+      "timeline_sha256": "9189f168ad4cb29fa231d09ac2420a8109f8392a61ce9fdef7ab0c211f3ecadf"
+    },
+    "recording-02": {
+      "findings": 187,
+      "findings_sha256": "68e8ee38631f02ff8cff1592306aba824576aa145f8897ef299c3dead4ddbd39",
+      "observations": 187,
+      "scanned": 10078,
+      "source_sha256": "2bd25c30add4b86148365fde46438231720c8222069038f2cbfbb6a520e290f5",
+      "timeline_sha256": "17159415fe9c1d119f316bd24c440e24f3825013eaeecf5ff924a2864c9865b2"
+    },
+    "recording-03": {
+      "findings": 30,
+      "findings_sha256": "0132cd90a5995fbe4b9aacb8b15adc4ba8289c1cf3a768725d3e1b9bc6f302f0",
+      "observations": 30,
+      "scanned": 1804,
+      "source_sha256": "c7f597be171df838babf000cc01659fa45ade54877f292df7edfb07c2404e211",
+      "timeline_sha256": "f14d4fa4d77d0a64fdff353c124d8861476689baf1da1be3d08bea05c22256d2"
+    },
+    "recording-04": {
+      "findings": 573,
+      "findings_sha256": "5ab29b3d3d4cc025f6a12727bf1bfecd9a456e61de2854f8699b38bffa3b479a",
+      "observations": 573,
+      "scanned": 31515,
+      "source_sha256": "699efd1cb1d5baf579a33f8ed0c5ceb3667526d46ab02965b35c656bc7285999",
+      "timeline_sha256": "4f2efb7ff9af9e61b8c4ead9212630459d6b68f9ac144697c43a480572949263"
+    },
+    "recording-05": {
+      "findings": 23,
+      "findings_sha256": "5e4e4f76dbacb2644b8f9d16fec9511d6d30cdc1eb2838d97920d1b78f109d72",
+      "observations": 23,
+      "scanned": 1419,
+      "source_sha256": "ef560c22e8dcf2f9b826d98761c72743da3e357b4f03dd92e1ad6006e8a2250b",
+      "timeline_sha256": "708d33338758b4da4f63cca8ddf0e1f56cf50048f57a2d0b738fcc9508925c06"
+    },
+    "recording-06": {
+      "findings": 254,
+      "findings_sha256": "01867add94f904cdb224fc00e38876c47cd85cf36c87b99f44c8306365df724f",
+      "observations": 254,
+      "scanned": 15777,
+      "source_sha256": "d843017791d10d5758cfa0a22aa2ca98dcd4a8c08fbe622626a27988d7643c88",
+      "timeline_sha256": "de260f88220d1df46ff4ceece91265304aa5020f21729a99e39f85a022d51519"
+    },
+    "recording-07": {
+      "findings": 136,
+      "findings_sha256": "4bbea6fb918c7628957cf6668922c8164c6da41083bae6e3fe75493e67501cf2",
+      "observations": 136,
+      "scanned": 9230,
+      "source_sha256": "5810b1b2e2b87bd5fe4e8826e82c4e5cfece5bf82991ebb1efa4810d33b9b81b",
+      "timeline_sha256": "aba8f44d737ae0937abfa98a59748169458c4992e64ffb5e596067b2e1a87fe2"
+    },
+    "recording-08": {
+      "findings": 9,
+      "findings_sha256": "a5864bc3e4d06684b1736c5841611eb061899b28cd03a2bc03d434bc6d95c9c9",
+      "observations": 9,
+      "scanned": 495,
+      "source_sha256": "279e911b1aa0da465773347289b35d387a2cba2bc0160d0de6e5182817b9af4f",
+      "timeline_sha256": "1df9b33645c02c52cb37f39cc05b2297aae334daa9db9859532098090980d40e"
+    },
+    "recording-09": {
+      "findings": 610,
+      "findings_sha256": "a2307fca090b2c695d517ce9bfbf596f19464471838137fbf49a624fe7be0697",
+      "observations": 610,
+      "scanned": 33341,
+      "source_sha256": "c205347fb7924f0253462d61ffc54368bdcb469bca45dcca0a4f8c9fc1a08416",
+      "timeline_sha256": "ada040cfbb16f1ddca23baf34ec250afe2dfb83c4024a00bfa69b3c5bedf2c18"
+    },
+    "recording-10": {
+      "findings": 157,
+      "findings_sha256": "3bf1fee193989ae39d01e840ff7ad2e54105d8e3dcc82ebaf5c2259b5a60e1a8",
+      "observations": 157,
+      "scanned": 8750,
+      "source_sha256": "294ee3d08facfdf8ea790065bfbe20e6f37c1017c5ef876f8f8019cd418e50d6",
+      "timeline_sha256": "12bd672b5a02e8ff4f643eb09b81efc3626339dedc343b2f1adef4cb18f3b5cd"
+    },
+    "recording-11": {
+      "findings": 94,
+      "findings_sha256": "dfe14585aa4c30625063d16dede5dff970cc420717e47e880f660c5ca0644f6a",
+      "observations": 94,
+      "scanned": 5514,
+      "source_sha256": "a7a67fd98cc8ce1fc57322cfcac7ad5f72a0630f54f4774a0b080dc034d0b7c6",
+      "timeline_sha256": "651b81fb69bf89b55235307f5e9b74dd73486f0ea8f5d34354703489f0c1f37b"
+    },
+    "recording-12": {
+      "findings": 251,
+      "findings_sha256": "25a885042ac31c4f42a2ad6a0b5318049f35b09621bd2831de09b99c0e6113e4",
+      "observations": 251,
+      "scanned": 16086,
+      "source_sha256": "c6daeb225e0b2019ecda0b24e165b5e856dedffad5234df6810aabe3f903a98d",
+      "timeline_sha256": "6d3fa50b178e4ded9c9aed83e0ab95fddab312a9a01b0b66a955d66b799821bf"
+    },
+    "recording-13": {
+      "findings": 103,
+      "findings_sha256": "9bdde5574675e311d0ff728d9a2ea0ce9da3eb034c907c51af3b499fbf4a54e3",
+      "observations": 103,
+      "scanned": 5905,
+      "source_sha256": "ce084b5967dedac6982cd9ab2d8224ea6f2a12568b88e017f0e4b3e0d5bb81d0",
+      "timeline_sha256": "0a1b77e74db33befeb38efe53968ee4a0837fdaa3d0301b74181dd7f3e8cf6f6"
+    },
+    "recording-14": {
+      "findings": 809,
+      "findings_sha256": "5a2e1101cbead5dcb4cae2fc4e59a409e82de47c8cebbde51cfe50c4e744825a",
+      "observations": 809,
+      "scanned": 46798,
+      "source_sha256": "8027c9f4067c09bf767cb25b5a37fd7f3269d3d01809e7103ccace2c46d2f0f6",
+      "timeline_sha256": "51e27c40e6502ae02b17f3daec5556219b17ab019f4d37a6e5aeeb6abd6675c9"
+    }
+  },
+  "mapping_sha256": "256067ac47d19b3976aee52f1d18b24adb17255a47f91e9acd7c2d2488bc5386",
+  "protocol_sha256": "d6fefe5b3f2f4c204c4ea3a2804b4462d8543c5cd8e63fdad6fa9ef7554c6304"
+}
