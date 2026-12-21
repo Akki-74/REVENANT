@@ -5,7 +5,8 @@ See the [product requirements document](PRD.md) for user workflows, release scop
 ## Implementation status at v1.0 RC1
 
 The [validation report](docs/v1-results.md) covers the retrospective comparison
-and two additional public Windows sessions. The [field study](docs/field-study.md)
+and two additional public Windows sessions. [External validation](docs/external-validation.md)
+records the RulePilot and UWF comparisons. The [field study](docs/field-study.md)
 can audit supplied observations and compare them with the demo. Checked
 items below describe implemented behavior on the documented structured
 formats. The remaining VANTAGE comparison requires a sanitized multi-host

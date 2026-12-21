@@ -8,7 +8,7 @@ Open the [launch comparison](http://127.0.0.1:8775/?case=s1#workspace?view=Evalu
 
 Two additional Windows sessions exposed timing gaps. Neither workstation transition matched its diary interval. The shutdown request matched, while the OS start fell outside the power-on interval. See the [results and limitations](docs/v1-results.md) for per-session scores and reproducibility checks.
 
-The [field study guide](docs/field-study.md) covers a separate two-host file-sharing comparison and optional analyst mappings. Validation on observed VANTAGE hosts and independent ATT&CK coverage remain open.
+The [external ATT&CK validation](docs/external-validation.md) matched 18 of 51 process labels and covered 3 of 13 reference techniques on controlled Windows data. A separate network-only control abstained on all 592 labeled flow and technique pairs. The [field study guide](docs/field-study.md) covers the remaining comparison on observed VANTAGE hosts.
 
 ## Explore v0.5
 

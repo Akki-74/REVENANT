@@ -100,7 +100,9 @@ An empty denominator is **not applicable**. If independent labels are unavailabl
 
 The v1.0 RC1 checks below cover the local software and sanitized examples.
 The [validation report](docs/v1-results.md) identifies the missing VANTAGE
-comparison, small external label population and unmeasured technique coverage.
+comparison and the limited external action population. The [technique
+comparison](docs/external-validation.md) measures agreement with two public
+studies and documents the remaining coverage gaps.
 The clean checkout check exercises the bundled demo with no private inputs.
 
 - [x] All six acceptance cases pass and each supported source family has a tested sample.

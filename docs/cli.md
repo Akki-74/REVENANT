@@ -55,6 +55,9 @@ For a separate case, `run` and `experiment` accept `--launch-rule episode-1`.
 They default to `intent-1`. See the [results](v1-results.md) for limitations
 and the [field guide](field-study.md) for `field-study` and `--mapping`.
 
+See [external validation](external-validation.md#reproduction-and-audit) for
+the `rulepilot`, `rulepilot-score` and `uwf` commands and the linked audit matrix.
+
 ## Reproduce v0.5
 
 After installation, run the offline demo check. The next two commands

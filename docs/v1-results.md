@@ -80,9 +80,10 @@ remains open. The two additional sessions share the original VM study.
 
 The [field comparison](field-study.md) needs a sanitized, observed VANTAGE
 file-sharing session on two distinct hosts and a separate action diary.
-The available VANTAGE runs were marked synthetic and excluded. The mapping
-and field tests use synthetic examples. None of the measured studies
-supplied independent ATT&CK labels, so technique coverage remains N/A.
+The available VANTAGE runs were marked synthetic and excluded. The field
+tests use synthetic examples. The Westminster studies supply no ATT&CK
+labels. The [separate external validation](external-validation.md) measures
+technique agreement on RulePilot and abstention on UWF-ZeekData24.
 
 Follow the [reproduction instructions](cli.md#reproduce-v10-rc1) to run
 these studies or the bundled offline release check.
