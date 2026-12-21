@@ -1,0 +1,102 @@
+{
+  "limitations": [
+    "The authors supplied technique labels in the same CSV as the flows. Timing is not independently measured.",
+    "The projection retains only endpoint aliases, flow references, observation times and source locations.",
+    "A flow identifies network contact. It cannot confirm a completed file save or establish a technique.",
+    "Some flows appear in several partitions. Partition counts describe overlapping populations.",
+    "Duplicate and unrecognized annotations are unscored. Positive references count distinct UID and technique pairs.",
+    "No technique mapping is enabled. This control measures abstention on network-only inputs."
+  ],
+  "overall": {
+    "abstained_pairs": 592,
+    "ambiguous_pairs": 0,
+    "ambiguous_uids": 0,
+    "confirmed_pairs": 0,
+    "duplicate_rows": 318,
+    "multi_label_uids": 1,
+    "overlap_uids": 37,
+    "positive_pairs": 592,
+    "positive_rows": 592,
+    "positive_uids": 591,
+    "rows": 910,
+    "technique_coverage": 0.0,
+    "techniques": {
+      "T1048": {
+        "abstained": 23,
+        "ambiguous": 0,
+        "confirmed": 0,
+        "references": 23
+      },
+      "T1078": {
+        "abstained": 326,
+        "ambiguous": 0,
+        "confirmed": 0,
+        "references": 326
+      },
+      "T1190": {
+        "abstained": 243,
+        "ambiguous": 0,
+        "confirmed": 0,
+        "references": 243
+      }
+    },
+    "unique_uids": 873,
+    "unrecognized_rows": 0
+  },
+  "pairwise_overlap": {
+    "p1-p2": 1,
+    "p1-p3": 2,
+    "p2-p3": 34
+  },
+  "partitions": {
+    "p1": {
+      "audit": {
+        "citations": 46,
+        "findings": 46,
+        "scored": false
+      },
+      "duplicate_rows": 0,
+      "findings_sha256": "ca049e5a9dc899c42baf7b3075056f91c36a97aa3ec1645960b7cec80c69480e",
+      "positive_rows": 23,
+      "references_sha256": "44b1836a5782481858e7cd5e563213c467735b5c3f693d8272db467507bcccf0",
+      "rows": 23,
+      "source_sha256": "b485153727b8a630582838eebf75c924cb0b49476b69de1b728b85d4371827f0",
+      "timeline_sha256": "883b3586d0a834521ed2c5a08991dd41587769d9d4ea4841973bafea3eaf9742",
+      "unique_uids": 23,
+      "unrecognized_rows": 0
+    },
+    "p2": {
+      "audit": {
+        "citations": 652,
+        "findings": 652,
+        "scored": false
+      },
+      "duplicate_rows": 0,
+      "findings_sha256": "cc49a58b8c209b2604cc9fa99efde93d7911a360edfd36026e9350e03f950af8",
+      "positive_rows": 326,
+      "references_sha256": "2e66c6b3b17c9b4cad169ac2f5283b58882ae7b068353acdbaabda2d808836e7",
+      "rows": 326,
+      "source_sha256": "801594d09ce3b9a18f86199a4dbff04511e375910f3d0d932a6dcde1153cb101",
+      "timeline_sha256": "f8e931920b900811e14290a7068117778a39971f8dcb8e302ae9559511a03821",
+      "unique_uids": 326,
+      "unrecognized_rows": 0
+    },
+    "p3": {
+      "audit": {
+        "citations": 1122,
+        "findings": 1122,
+        "scored": false
+      },
+      "duplicate_rows": 318,
+      "findings_sha256": "5690eea74b996b24832e23ce7560871972db5501ac1b452c8eef3288b58f4e57",
+      "positive_rows": 243,
+      "references_sha256": "3308247f15ee487ef591810f33273f349520cdfbbe03d538504df7b50352e813",
+      "rows": 561,
+      "source_sha256": "faf6b9e07a7dab23ce364898772af062f51ddef4feb9329778750f8ed699d0e6",
+      "timeline_sha256": "453219ce16b47046dca5549938515056ad5c4ad9230c55962a3f20d817b86ef6",
+      "unique_uids": 561,
+      "unrecognized_rows": 0
+    }
+  },
+  "study": "UWF-ZeekData24"
+}

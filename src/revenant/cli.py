@@ -64,6 +64,10 @@ def arguments():
     external.add_argument("--archive", type=Path, help="Published RulePilot ZIP, or use its cached digest")
     external.add_argument("--frozen", type=Path, required=True, help="Complete rulepilot output directory")
     external.add_argument("--out", type=Path, required=True, help="New directory outside the frozen study")
+    uwf = commands.add_parser("uwf", help="Audit abstentions on three labeled UWF-ZeekData24 flow partitions")
+    uwf.add_argument("--out", type=Path, required=True, help="New report directory")
+    uwf.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
+    uwf.add_argument("--download", action="store_true", help="Fetch missing pinned public flow CSVs")
     benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
     benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
     benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
@@ -184,6 +188,9 @@ def main(argv=None):
             from .datasets.rulepilot_score import evaluate
             report = evaluate(args.frozen, args.out, args.archive)
             print(json.dumps({k: report[k] for k in ("totals", "all", "planned")}, indent=2))
+        elif args.command == "uwf":
+            from .datasets.uwf import build
+            print(json.dumps(build(args.out, args.cache, args.download)["overall"], indent=2))
         elif args.command == "benchmark":
             from .study import build
             result = build(args.out, args.cache, args.session, args.download,
