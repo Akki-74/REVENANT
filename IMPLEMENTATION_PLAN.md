@@ -2,10 +2,11 @@
 
 See the [product requirements document](PRD.md) for user workflows, release scope, and acceptance cases.
 
-## Implementation status at v0.5
+## Implementation status at v1.0 RC1
 
-The [validation report](docs/v05-results.md) records the Windows comparison,
-the independent Plaso import and the controlled repeat separately. Checked
+The [validation report](docs/v1-results.md) covers the retrospective comparison
+and two additional public Windows sessions. The [field study](docs/field-study.md)
+can audit supplied observations and compare them with the demo. Checked
 items below describe implemented behavior on the documented structured
 formats. The remaining VANTAGE comparison requires a sanitized multi-host
 capture and a separate action diary from that environment. Loopback results
@@ -16,7 +17,7 @@ cannot answer the cross-host timing question.
 | M1 to M3 | [Case and export tests](tests/test_pipeline.py), [intake](tests/test_intake.py), [custody](tests/test_transfers.py) |
 | M4 | [Snapshot profiles](tests/test_snapshot_profiles.py), [flow records](tests/test_network_data.py), [controlled transfers](tests/test_lab.py) |
 | M5 and M6 | [Correlation](tests/test_correlation.py), [scoring](tests/test_scoring.py), [workflow](tests/test_workflow.py), [dashboard](web/tests/model.test.mjs) |
-| M7 | [Reserved sessions](docs/v05-protocol.md), [reproduction checks](tests/test_v05_replay.py) |
+| M7 | [Reserved sessions](docs/v05-protocol.md), [reproduction checks](tests/test_v05_replay.py), [state changes](tests/test_lifecycle.py), [field workflow](tests/test_field.py) |
 | M8 | [Reviewer report](src/revenant/review.py), [clean checkout check](tools/verify_release.py), [commands](docs/cli.md) |
 
 **Research question**  

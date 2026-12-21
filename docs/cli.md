@@ -29,6 +29,32 @@ try {
 
 The build writes `web/dist`. Rebuild after editing the dashboard. The CLI can reconstruct, verify, score, and export cases without this directory.
 
+## Reproduce v1.0 RC1
+
+Start from a checkout with the dependencies installed above. The two study
+commands fetch only pinned CSVs into `cases/source-cache` when `--download`
+is present. Omit the flag to replay offline. Choose a fresh output path for
+each build. Keep the generated reports private.
+
+```powershell
+$rv = '.\.venv\Scripts\revenant.exe'
+.\.venv\Scripts\python.exe tools/verify_release.py
+& $rv benchmark --retrospective --download --out runs/v1-retrospective
+& $rv lifecycle --download --out runs/v1-lifecycle
+& $rv review --run runs/v1-retrospective/s1/run --truth runs/v1-retrospective/s1/actions.csv --out runs/v1-retrospective/s1-review.md
+& $rv serve --library runs/v1-retrospective --port 8775
+```
+
+Open the [S1 comparison](http://127.0.0.1:8775/?case=s1#workspace?view=Evaluation).
+Use **Switch case** to inspect the other sessions. Stop the server with
+Ctrl+C. To inspect one of the two additional Windows sessions, use
+`& $rv serve --run runs/v1-lifecycle/s10/run --port 8775` or open the
+generated `s6/review.md` and `s10/review.md` files.
+
+For a separate case, `run` and `experiment` accept `--launch-rule episode-1`.
+They default to `intent-1`. See the [results](v1-results.md) for limitations
+and the [field guide](field-study.md) for `field-study` and `--mapping`.
+
 ## Reproduce v0.5
 
 After installation, run the offline demo check. The next two commands

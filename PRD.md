@@ -98,8 +98,8 @@ An empty denominator is **not applicable**. If independent labels are unavailabl
 
 ## Release checklist
 
-The v0.5 checks below cover the local software and sanitized examples.
-The [validation report](docs/v05-results.md) identifies the missing VANTAGE
+The v1.0 RC1 checks below cover the local software and sanitized examples.
+The [validation report](docs/v1-results.md) identifies the missing VANTAGE
 comparison, small external label population and unmeasured technique coverage.
 The clean checkout check exercises the bundled demo with no private inputs.
 

@@ -2,6 +2,14 @@
 
 REVENANT reconstructs activity across Windows hosts from structured event, memory, network, and disk records. It runs locally. The 3D case viewer, investigation workspace, and command line all read the same reconstruction.
 
+## Explore v1.0 RC1
+
+Open the [launch comparison](http://127.0.0.1:8775/?case=s1#workspace?view=Evaluation) after [starting the local dashboard](docs/cli.md#reproduce-v10-rc1). The experimental `episode-1` rule matched the same **34 of 36** labeled actions as `intent-1` on 12 previously examined sessions. Extra predictions fell from five to two. The default remains `intent-1`.
+
+Two additional Windows sessions exposed timing gaps. Neither workstation transition matched its diary interval. The shutdown request matched, while the OS start fell outside the power-on interval. See the [results and limitations](docs/v1-results.md) for per-session scores and reproducibility checks.
+
+The [field study guide](docs/field-study.md) covers a separate two-host file-sharing comparison and optional analyst mappings. Validation on observed VANTAGE hosts and independent ATT&CK coverage remain open.
+
 ## Explore v0.5
 
 The [paired evaluation](http://127.0.0.1:8772/?case=s1#workspace?view=Evaluation) compares two launch rules on three previously unused Windows sessions. Both matched 7 of 9 recorded tasks with 4 extra predictions. The new rule leaves Prefetch-only executions and competing shell starts in the same UTC second unresolved. A shell start alone cannot prove user intent.
