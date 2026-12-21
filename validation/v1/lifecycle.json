@@ -1,0 +1,64 @@
+{
+  "cases": {
+    "s10": {
+      "audit": {
+        "citations": 4,
+        "findings": 4,
+        "scored": true
+      },
+      "diary": {
+        "description": "Abbas (2026) · University of Westminster · S10 · Guest action diary",
+        "sha256": "d7cbd1f1d5e7801818ff3054664c72a68891b9f9c3c74593a85d5081b96b1eae",
+        "title": "Guest action diary",
+        "url": "https://raw.githubusercontent.com/dx7er/msc-diss-7csef001w/4786502481cb6de52d4b568c73b1281820390902/scenarios/scenario_10/evaluation/ground_truth.csv"
+      },
+      "false_positives": 3,
+      "findings_sha256": "64b0226e82917dcefd5f26555f3889a6025822a657ecee09290041390fcdaaf9",
+      "matched": 1,
+      "missed": [
+        "s10-A03"
+      ],
+      "note": "The study reports host and guest clock disagreement. OS start is a proxy for power on. The power request can indicate shutdown or restart. No clock correction was fitted.",
+      "precision": 0.25,
+      "same_second": null,
+      "timeline_sha256": "a1671a1ab21dd81f000a16b42faf98a916fbd89166dd283495b13ba17dbd41f7",
+      "total": 2,
+      "truth_sha256": "0526dda9f2cb97f02e2bfa68c8961ef83a54be075749e87022689df614da625b",
+      "unresolved": 0
+    },
+    "s6": {
+      "audit": {
+        "citations": 4,
+        "findings": 4,
+        "scored": true
+      },
+      "diary": {
+        "description": "Abbas (2026) · University of Westminster · S6 · Guest action diary",
+        "sha256": "7bba877db3de0f9fe651cb7e65c8e40bdf77a6a3023cc3719209a157cf43dcf1",
+        "title": "Guest action diary",
+        "url": "https://raw.githubusercontent.com/dx7er/msc-diss-7csef001w/4786502481cb6de52d4b568c73b1281820390902/scenarios/scenario_6/evaluation/ground_truth.csv"
+      },
+      "false_positives": 4,
+      "findings_sha256": "eed599511a34b321d102e90918db82655a648d753b81f71c9c26acf9a99fb42e",
+      "matched": 0,
+      "missed": [
+        "s6-A03",
+        "s6-A05"
+      ],
+      "note": "Sign-in and sign-out rows have retrospective bounds. Only lock and unlock are in scope.",
+      "precision": 0.0,
+      "same_second": null,
+      "timeline_sha256": "6dc2c4747c444a4f89d796a2a0a3c0c78913e07980f6a5012e525f03debf76e5",
+      "total": 2,
+      "truth_sha256": "78f38737b325fe0eaa13e293a1a968d9eaa7a60129b3a8792de218b97fc7d27b",
+      "unresolved": 0
+    }
+  },
+  "limitations": [
+    "Exploratory comparison on a shared Windows VM. Published timing notes were known in advance.",
+    "The latest UTC day includes setup and teardown. Extra records can reflect actual transitions.",
+    "One Windows export supplies these observations. The guest diary gives intervals, not exact instants."
+  ],
+  "rule": "transition-1",
+  "timing": "interval"
+}
