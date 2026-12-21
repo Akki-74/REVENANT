@@ -60,6 +60,10 @@ def arguments():
     freeze = commands.add_parser("rulepilot", help="Freeze the pinned Windows recordings before external scoring")
     freeze.add_argument("--archive", type=Path, help="Published RulePilot ZIP, or use its cached digest")
     freeze.add_argument("--out", type=Path, required=True, help="Fresh output directory")
+    external = commands.add_parser("rulepilot-score", help="Check external technique labels against frozen citations")
+    external.add_argument("--archive", type=Path, help="Published RulePilot ZIP, or use its cached digest")
+    external.add_argument("--frozen", type=Path, required=True, help="Complete rulepilot output directory")
+    external.add_argument("--out", type=Path, required=True, help="New directory outside the frozen study")
     benchmark = commands.add_parser("benchmark", help="Score Westminster Windows sessions against independent action intervals")
     benchmark.add_argument("--out", type=Path, required=True, help="Fresh library directory")
     benchmark.add_argument("--cache", type=Path, default=Path("cases/source-cache"))
@@ -176,6 +180,10 @@ def main(argv=None):
             from .datasets.rulepilot import freeze
             report = freeze(args.out, args.archive)
             print(json.dumps(report, indent=2))
+        elif args.command == "rulepilot-score":
+            from .datasets.rulepilot_score import evaluate
+            report = evaluate(args.frozen, args.out, args.archive)
+            print(json.dumps({k: report[k] for k in ("totals", "all", "planned")}, indent=2))
         elif args.command == "benchmark":
             from .study import build
             result = build(args.out, args.cache, args.session, args.download,
