@@ -59,7 +59,7 @@ function LaunchComparison({report,session}:{report:Benchmark,session:BenchmarkCa
   return <section className="inset launch-comparison" aria-labelledby="launch-comparison-title">
     <h2 id="launch-comparison-title"><GitCompareArrows size={17}/>Launch rule comparison</h2>
     {report.retrospective ?
-      <p>Both rules use the same previously examined sessions and labels. This retrospective comparison cannot establish performance on unseen data.</p> :
+      <p><code>episode-1</code> groups repeat starts of the same program on the same host with the same recorded parent within three seconds of the first start. This can merge separate launches. Both rules use the same previously examined sessions and labels. Performance on new sessions remains unknown.</p> :
       <p>Both rules use the same evidence and labels. The new rule, <code>intent-1</code>, leaves a launch unresolved when only Prefetch records execution or when several shell starts for the same program share a second on one host. A process start alone cannot establish user intent.</p>}
     <div className="launch-tables">
       <RuleScores rules={rules} scope={'Current session · '+session.session_id} before={baseline.session} after={session.metrics}/>
