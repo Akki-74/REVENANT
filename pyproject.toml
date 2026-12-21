@@ -21,7 +21,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "revenant" = ["protocol.json"]
-"revenant.datasets" = ["westminster.json", "holdout.json", "paired.json", "lifecycle.json"]
+"revenant.datasets" = ["westminster.json", "holdout.json", "paired.json", "lifecycle.json", "rulepilot.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

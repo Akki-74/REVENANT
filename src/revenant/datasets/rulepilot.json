@@ -1,0 +1,8 @@
+{
+  "version": "rulepilot-process-1",
+  "source": "https://sites.google.com/view/rulepilot/dataset",
+  "archive_bytes": 81292559,
+  "sha256": "4b1111d76e20f6bf675b107121a232e7b189195a53cd9b440d47d54d4c235e53",
+  "groups": ["T1055.012", "T1197", "T1557.001", "T1112", "T1592.001", "T1555", "T1195", "T1490", "T1021.002", "T1071.001", "T1615", "T1041", "T1053.005"],
+  "associations": {"schtasks.exe": "T1053.005", "reg.exe": "T1112", "bitsadmin.exe": "T1197"}
+}
